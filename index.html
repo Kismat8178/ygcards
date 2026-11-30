@@ -1,0 +1,3087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>YgCards - Football Ultimate Card Arena</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --bg-canvas: #0c1017;
+            --bg-surface: #141a24;
+            --bg-elevated: #1c2432;
+            --bg-input: #10151e;
+            --ink-primary: #f1f5f9;
+            --ink-secondary: #94a3b8;
+            --ink-muted: #64748b;
+            --line-soft: rgba(255, 255, 255, 0.08);
+            --line-strong: rgba(255, 255, 255, 0.16);
+            --accent-pitch: #16a34a;
+            --accent-sky: #38bdf8;
+            --accent-gold: #eab308;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --accent-violet: #a855f7;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-canvas);
+            color: var(--ink-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+            overflow: hidden;
+        }
+
+        input, select, button {
+            font-family: inherit;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(12, 16, 23, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2c374b;
+            border-radius: 6px;
+        }
+
+        /* AUTHENTICATION & REGISTER SCREEN */
+        #auth-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(22, 163, 74, 0.14), transparent 42%),
+                radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.12), transparent 45%),
+                var(--bg-canvas);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            overflow-y: auto;
+        }
+
+        .brand-mark {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .brand-title {
+            font-size: 2.35rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+        }
+
+        .brand-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent-gold);
+            background: rgba(234, 179, 8, 0.12);
+            border: 1px solid rgba(234, 179, 8, 0.35);
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .brand-sub {
+            font-size: 0.85rem;
+            color: var(--ink-secondary);
+            margin-bottom: 18px;
+        }
+
+        .auth-panel {
+            width: 100%;
+            max-width: 410px;
+            background: var(--bg-surface);
+            border: 1px solid var(--line-strong);
+            border-radius: 18px;
+            padding: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        }
+
+        .auth-mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--bg-input);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--line-soft);
+            margin-bottom: 16px;
+        }
+
+        .auth-tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--ink-secondary);
+            padding: 9px;
+            border-radius: 9px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .auth-tab-btn.active {
+            background: var(--bg-elevated);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        .field {
+            margin-bottom: 13px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.73rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-secondary);
+            margin-bottom: 5px;
+        }
+
+        .ctrl {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-primary);
+            padding: 11px 13px;
+            border-radius: 11px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .ctrl:focus {
+            border-color: var(--accent-sky);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: transform 0.1s, filter 0.15s, opacity 0.15s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-pitch {
+            background: var(--accent-pitch);
+            color: #ffffff;
+        }
+
+        .btn-sky {
+            background: #0284c7;
+            color: #ffffff;
+        }
+
+        .btn-gold {
+            background: var(--accent-gold);
+            color: #111827;
+        }
+
+        .btn-rose {
+            background: #e11d48;
+            color: #ffffff;
+        }
+
+        .btn-ghost {
+            background: var(--bg-elevated);
+            color: var(--ink-primary);
+            border-color: var(--line-soft);
+        }
+
+        .divider-line {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ink-muted);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin: 15px 0 11px 0;
+        }
+
+        .divider-line::before, .divider-line::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--line-soft);
+        }
+
+        .provider-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-google-prov {
+            background: #f8fafc;
+            color: #0f172a;
+            font-size: 0.82rem;
+        }
+
+        .btn-fb-prov {
+            background: #1877f2;
+            color: #ffffff;
+            font-size: 0.82rem;
+        }
+
+        /* APP SHELL */
+        #app-shell {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+
+        #top-header {
+            height: 62px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--line-soft);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            gap: 8px;
+            flex-shrink: 0;
+            z-index: 40;
+        }
+
+        .mgr-badge {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--line-soft);
+            padding: 4px 11px 4px 5px;
+            border-radius: 999px;
+            cursor: pointer;
+            min-width: 0;
+        }
+
+        .mgr-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #16a34a, #0284c7);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .mgr-info {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .mgr-name {
+            font-size: 0.8rem;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mgr-ovr {
+            font-size: 0.66rem;
+            font-weight: 800;
+            color: var(--accent-gold);
+        }
+
+        .wallet-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .wallet-pill {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--bg-input);
+            border: 1px solid var(--line-soft);
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+        }
+
+        .coin-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fde047, #ca8a04);
+            display: inline-block;
+        }
+
+        .gem-rhombus {
+            width: 11px;
+            height: 11px;
+            background: linear-gradient(135deg, #38bdf8, #a855f7);
+            transform: rotate(45deg);
+            display: inline-block;
+        }
+
+        .top-icon-btns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .sq-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-primary);
+            font-size: 0.92rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* MAIN SCROLLING STAGE */
+        #main-viewport {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 15px 14px 86px 14px;
+        }
+
+        .page-view {
+            max-width: 980px;
+            margin: 0 auto;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: -0.01em;
+        }
+
+        .surface-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--line-soft);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        /* BOTTOM NAV */
+        #bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 66px;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--line-soft);
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            z-index: 50;
+        }
+
+        .nav-tab {
+            background: transparent;
+            border: none;
+            color: var(--ink-secondary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .nav-tab.active {
+            color: var(--accent-sky);
+        }
+
+        .nav-tab svg {
+            width: 19px;
+            height: 19px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        /* FC / FIFA CARD DESIGN */
+        .fc-card {
+            position: relative;
+            width: 144px;
+            height: 206px;
+            border-radius: 13px 13px 26px 26px;
+            padding: 9px 7px 7px 7px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+            cursor: pointer;
+            overflow: hidden;
+            flex-shrink: 0;
+            touch-action: none;
+        }
+
+        .fc-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .tier-bronze {
+            background: linear-gradient(155deg, #7c2d12 0%, #b45309 52%, #431407 100%);
+            border: 1.5px solid #d97706;
+            color: #fef3c7;
+        }
+
+        .tier-silver {
+            background: linear-gradient(155deg, #475569 0%, #94a3b8 50%, #1e293b 100%);
+            border: 1.5px solid #cbd5e1;
+            color: #f8fafc;
+        }
+
+        .tier-gold {
+            background: linear-gradient(155deg, #b45309 0%, #facc15 50%, #713f12 100%);
+            border: 1.5px solid #fde047;
+            color: #1c1917;
+        }
+
+        .tier-toty {
+            background: linear-gradient(155deg, #172554 0%, #2563eb 52%, #0f172a 100%);
+            border: 1.5px solid #60a5fa;
+            color: #eff6ff;
+        }
+
+        .tier-icon {
+            background: linear-gradient(155deg, #fefce8 0%, #eab308 50%, #78350f 100%);
+            border: 1.5px solid #ffffff;
+            color: #1c1917;
+        }
+
+        .tier-goat {
+            background: linear-gradient(135deg, #4c0519 0%, #be185d 48%, #f59e0b 100%);
+            border: 2px solid #fde047;
+            color: #ffffff;
+            box-shadow: 0 0 22px rgba(225, 29, 72, 0.45);
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            z-index: 2;
+        }
+
+        .card-meta-col {
+            width: 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.05;
+        }
+
+        .card-ovr-num {
+            font-size: 1.3rem;
+            font-weight: 900;
+        }
+
+        .card-pos-txt {
+            font-size: 0.65rem;
+            font-weight: 800;
+            margin-top: 2px;
+        }
+
+        .card-crest-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            margin-top: 4px;
+        }
+
+        .card-flag-emoji {
+            font-size: 0.82rem;
+        }
+
+        .card-club-tag {
+            font-size: 0.52rem;
+            font-weight: 900;
+            background: rgba(0, 0, 0, 0.35);
+            color: #ffffff;
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
+
+        .card-face-art {
+            position: absolute;
+            top: 10px;
+            right: 5px;
+            width: 90px;
+            height: 96px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .card-face-art svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .card-footer-box {
+            z-index: 2;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(3px);
+            border-radius: 7px 7px 17px 17px;
+            padding: 4px 6px 6px 6px;
+            margin-top: auto;
+        }
+
+        .tier-gold .card-footer-box, .tier-icon .card-footer-box {
+            background: rgba(255, 255, 255, 0.34);
+        }
+
+        .card-player-name {
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+            padding-bottom: 2px;
+            margin-bottom: 3px;
+        }
+
+        .tier-gold .card-player-name, .tier-icon .card-player-name {
+            border-bottom-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .card-attrs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px 6px;
+            font-size: 0.6rem;
+            font-weight: 800;
+        }
+
+        .attr-item {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .fc-card.compact {
+            width: 102px;
+            height: 146px;
+            padding: 6px;
+            border-radius: 9px 9px 18px 18px;
+        }
+
+        .fc-card.compact .card-ovr-num { font-size: 0.98rem; }
+        .fc-card.compact .card-pos-txt { font-size: 0.54rem; }
+        .fc-card.compact .card-face-art { width: 62px; height: 66px; top: 7px; right: 3px; }
+        .fc-card.compact .card-player-name { font-size: 0.62rem; }
+        .fc-card.compact .card-attrs { font-size: 0.5rem; }
+
+        /* SWIPE-TO-SQUAD DRAG GHOST */
+        #drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 990;
+            transform: translate(-50%, -50%) scale(0.92) rotate(4deg);
+            opacity: 0.92;
+        }
+
+        /* PITCH & LINEUP */
+        .pitch-board {
+            background: linear-gradient(180deg, #14532d 0%, #166534 50%, #14532d 100%);
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            border-radius: 18px;
+            padding: 16px 10px;
+            margin-bottom: 14px;
+        }
+
+        .pitch-line {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .pitch-line:last-child {
+            margin-bottom: 0;
+        }
+
+        .drop-zone {
+            width: 106px;
+            height: 150px;
+            border-radius: 11px;
+            border: 2px dashed rgba(255, 255, 255, 0.35);
+            background: rgba(0, 0, 0, 0.22);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #fde047;
+            background: rgba(250, 204, 21, 0.2);
+        }
+
+        .cards-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 11px;
+            justify-content: center;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+            gap: 12px;
+        }
+
+        /* SPIN WHEEL */
+        .wheel-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .wheel-frame {
+            position: relative;
+            width: 266px;
+            height: 266px;
+            margin: 14px 0 18px 0;
+        }
+
+        .wheel-arrow {
+            position: absolute;
+            top: -13px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 13px solid transparent;
+            border-right: 13px solid transparent;
+            border-top: 22px solid var(--accent-gold);
+            z-index: 8;
+        }
+
+        #spin-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 5px solid #334155;
+            transition: transform 4.2s cubic-bezier(0.16, 0.88, 0.22, 1);
+        }
+
+        /* BATTLE ARENA */
+        #battle-arena-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            background: #090d14;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 12px;
+        }
+
+        .battle-hud {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-surface);
+            border: 1px solid var(--line-soft);
+            border-radius: 14px;
+            padding: 10px 14px;
+        }
+
+        .clash-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .clash-box {
+            width: 148px;
+            height: 210px;
+            border-radius: 14px;
+            border: 2px dashed #334155;
+            background: var(--bg-surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            font-size: 0.78rem;
+            color: var(--ink-muted);
+        }
+
+        .stat-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .stat-pill-btn {
+            background: var(--bg-elevated);
+            border: 1px solid var(--line-strong);
+            color: var(--ink-primary);
+            padding: 7px 12px;
+            border-radius: 9px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .stat-pill-btn.active {
+            background: var(--accent-sky);
+            color: #090d14;
+            border-color: var(--accent-sky);
+        }
+
+        /* ROOM CHAT + QUICK EMOTES */
+        #chat-toggle {
+            position: fixed;
+            top: 72px;
+            right: 12px;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--accent-sky);
+            color: #ffffff;
+            font-size: 1.05rem;
+            cursor: pointer;
+            z-index: 650;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #chat-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #ef4444;
+            border: 2px solid var(--bg-canvas);
+        }
+
+        #chat-box {
+            position: fixed;
+            top: 122px;
+            right: 12px;
+            width: 292px;
+            background: var(--bg-surface);
+            border: 1px solid var(--line-strong);
+            border-radius: 14px;
+            padding: 10px;
+            z-index: 650;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8);
+        }
+
+        #chat-messages {
+            height: 140px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 7px;
+        }
+
+        .quick-chats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 7px;
+        }
+
+        .qc-chip {
+            background: var(--bg-elevated);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-secondary);
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .qc-chip:hover {
+            color: #ffffff;
+            border-color: var(--accent-sky);
+        }
+
+        #chat-form {
+            display: flex;
+            gap: 6px;
+        }
+
+        #chat-input {
+            flex: 1;
+            background: var(--bg-input);
+            border: 1px solid var(--line-soft);
+            color: #ffffff;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            outline: none;
+        }
+
+        #chat-send {
+            background: #0284c7;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 0 12px;
+            font-weight: 800;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        /* MODAL & TOAST */
+        #modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 6, 12, 0.82);
+            z-index: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-surface);
+            border: 1px solid var(--line-strong);
+            border-radius: 18px;
+            padding: 22px;
+            text-align: center;
+        }
+
+        #toast-container {
+            position: fixed;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 950;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        .toast-item {
+            background: var(--bg-elevated);
+            border: 1px solid var(--accent-sky);
+            color: #ffffff;
+            padding: 9px 16px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+    <div id="drag-ghost" class="hidden"></div>
+
+    <!-- LOGIN & REGISTER SCREEN -->
+    <div id="auth-screen">
+        <div class="brand-mark">
+            <div class="brand-title">YgCards</div>
+            <div class="brand-badge">FC Card Arena</div>
+        </div>
+        <div class="brand-sub">Collect, trade, draft & battle turn-by-turn</div>
+
+        <div class="auth-panel">
+            <div class="auth-mode-tabs">
+                <button type="button" id="tab-auth-login" class="auth-tab-btn active" onclick="setAuthMode('login')">Sign In</button>
+                <button type="button" id="tab-auth-register" class="auth-tab-btn" onclick="setAuthMode('register')">Register Account</button>
+            </div>
+
+            <form id="auth-main-form" onsubmit="event.preventDefault(); submitAuthForm();">
+                <div class="field">
+                    <label id="auth-user-label">Username or Email</label>
+                    <input type="text" id="auth-username" class="ctrl" placeholder="e.g. Lapisygg or manager@club.com" autocomplete="username">
+                </div>
+
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" id="auth-password" class="ctrl" placeholder="Enter your password" autocomplete="current-password">
+                </div>
+
+                <div class="field" id="auth-club-field">
+                    <label>Favorite Club Crest</label>
+                    <select id="auth-club" class="ctrl">
+                        <option value="RMA">Real Madrid (RMA)</option>
+                        <option value="FCB">FC Barcelona (FCB)</option>
+                        <option value="MCI">Man City (MCI)</option>
+                        <option value="CHE">Chelsea (CHE)</option>
+                        <option value="LIV">Liverpool (LIV)</option>
+                        <option value="ARS">Arsenal (ARS)</option>
+                        <option value="PSG">Paris SG (PSG)</option>
+                        <option value="BAY">Bayern Munich (BAY)</option>
+                        <option value="MIA">Inter Miami (MIA)</option>
+                        <option value="ALN">Al-Nassr (ALN)</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="btn-auth-primary" class="btn btn-pitch">Sign In to Club</button>
+            </form>
+
+            <div class="divider-line">Or Sign In With</div>
+
+            <div class="provider-grid">
+                <button type="button" class="btn btn-google-prov" onclick="openSocialLoginModal('Google')">
+                    <strong>G</strong> Google Login
+                </button>
+                <button type="button" class="btn btn-fb-prov" onclick="openSocialLoginModal('Facebook')">
+                    <strong>f</strong> Facebook Login
+                </button>
+            </div>
+
+            <div style="margin-top:10px;">
+                <button type="button" class="btn btn-ghost" style="font-size:0.78rem; padding:9px;" onclick="quickGuestEnter()">Instant Guest Play (No Password)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN GAME SHELL -->
+    <div id="app-shell" class="hidden">
+        <header id="top-header">
+            <div class="mgr-badge" onclick="switchView('profile')">
+                <div class="mgr-avatar" id="hud-avatar">YG</div>
+                <div class="mgr-info">
+                    <div class="mgr-name" id="hud-name">Manager</div>
+                    <div class="mgr-ovr">OVR <span id="hud-ovr">65</span></div>
+                </div>
+            </div>
+
+            <div class="wallet-group">
+                <div class="wallet-pill">
+                    <span class="coin-dot"></span>
+                    <span id="hud-coins">2,500</span>
+                </div>
+                <div class="wallet-pill">
+                    <span class="gem-rhombus"></span>
+                    <span id="hud-gems">50</span>
+                </div>
+            </div>
+
+            <div class="top-icon-btns">
+                <button class="sq-btn" onclick="switchView('profile')" title="Profile & UID">👤</button>
+                <button class="sq-btn" onclick="switchView('settings')" title="Settings">⚙️</button>
+            </div>
+        </header>
+
+        <main id="main-viewport">
+
+            <!-- HOME -->
+            <section id="view-home" class="page-view">
+                <div class="surface-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+                    <div>
+                        <div style="font-size:0.72rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase;">Division Rank</div>
+                        <h2 style="font-size:1.35rem; font-weight:900; margin:2px 0;" id="home-rank-label">Amateur III</h2>
+                        <div style="font-size:0.8rem; color:var(--ink-secondary);"><span id="home-rp-val">0</span> Rank Points • <span id="home-winrate">0%</span> Win Rate</div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-pitch" style="width:auto;" onclick="switchView('multiplayer')">Play Match</button>
+                        <button class="btn btn-gold" style="width:auto;" onclick="switchView('packs')">Packs & Shop</button>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:14px;">
+                    <div class="surface-card" style="margin-bottom:0; cursor:pointer;" onclick="switchView('multiplayer')">
+                        <div style="font-size:0.72rem; font-weight:800; color:var(--accent-rose);">TURN-BASED PVP</div>
+                        <h3 style="font-size:1.05rem; font-weight:900; margin:4px 0;">Multiplayer & Queue</h3>
+                        <p style="font-size:0.8rem; color:var(--ink-secondary);">Random queue 1v1, friend rooms with chat & ranked ladder.</p>
+                    </div>
+                    <div class="surface-card" style="margin-bottom:0; cursor:pointer;" onclick="switchView('draft')">
+                        <div style="font-size:0.72rem; font-weight:800; color:var(--accent-violet);">FC DRAFT</div>
+                        <h3 style="font-size:1.05rem; font-weight:900; margin:4px 0;">5-Round Draft Challenge</h3>
+                        <p style="font-size:0.8rem; color:var(--ink-secondary);">Pick 1 of 3 players per round, build your squad & play tournament matches.</p>
+                    </div>
+                </div>
+
+                <div class="section-head">
+                    <h3 class="section-title">Active Starting 5 (Swipe any card below to Squad)</h3>
+                    <button class="btn btn-ghost" style="width:auto; padding:6px 12px; font-size:0.75rem;" onclick="switchView('squad')">Full Squad</button>
+                </div>
+                <div id="home-squad-strip" class="cards-row" style="justify-content:flex-start;"></div>
+            </section>
+
+            <!-- SQUAD & SWIPE DECK -->
+            <section id="view-squad" class="page-view hidden">
+                <div class="surface-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+                    <div style="display:flex; align-items:center; gap:14px;">
+                        <div style="width:58px; height:58px; border-radius:14px; background:#16a34a; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:900;">
+                            <span style="font-size:1.45rem; line-height:1;" id="squad-ovr-num">65</span>
+                            <span style="font-size:0.6rem;">OVR</span>
+                        </div>
+                        <div>
+                            <h3 style="font-size:1.05rem; font-weight:900;">Starting 5 Pitch</h3>
+                            <p style="font-size:0.78rem; color:var(--ink-secondary);">
+                                Team Avg: <strong id="squad-avg-num" style="color:#fff;">65.0</strong> • Chem Bonus: <strong id="squad-chem-num" style="color:#4ade80;">+0</strong>
+                            </p>
+                            <p style="font-size:0.72rem; color:var(--accent-sky); margin-top:2px;">Tip: Swipe/drag any player card onto a pitch slot, or tap a slot.</p>
+                        </div>
+                    </div>
+                    <button class="btn btn-pitch" style="width:auto; padding:9px 14px; font-size:0.78rem;" onclick="autoFillBestFive()">Best OVR XI</button>
+                </div>
+
+                <div class="pitch-board">
+                    <div class="pitch-line">
+                        <div class="drop-zone" data-slot="LW" id="drop-LW" onclick="openSlotSelector('LW')"></div>
+                        <div class="drop-zone" data-slot="ST" id="drop-ST" onclick="openSlotSelector('ST')"></div>
+                        <div class="drop-zone" data-slot="RW" id="drop-RW" onclick="openSlotSelector('RW')"></div>
+                    </div>
+                    <div class="pitch-line">
+                        <div class="drop-zone" data-slot="CM" id="drop-CM" onclick="openSlotSelector('CM')"></div>
+                        <div class="drop-zone" data-slot="DEF" id="drop-DEF" onclick="openSlotSelector('DEF')"></div>
+                    </div>
+                </div>
+
+                <div class="section-head">
+                    <h3 class="section-title">Club Deck (<span id="deck-total-count">0</span> Cards)</h3>
+                    <select id="deck-tier-filter" class="ctrl" style="width:auto; padding:6px 10px; font-size:0.78rem;" onchange="renderDeckAndSquad()">
+                        <option value="ALL">All Ratings</option>
+                        <option value="GOAT">99 GOAT (Ultra Rare)</option>
+                        <option value="ICON">90+ Icons</option>
+                        <option value="TOTY">85-89 World Stars</option>
+                        <option value="GOLD">75-84 Rare/Gold</option>
+                        <option value="SILVER">70-74 Rare</option>
+                        <option value="BRONZE">60-69 Normal</option>
+                    </select>
+                </div>
+                <div id="deck-cards-grid" class="cards-row"></div>
+            </section>
+
+            <!-- MULTIPLAYER HUB (RANKED, RANDOM QUEUE, FRIEND ROOMS) -->
+            <section id="view-multiplayer" class="page-view hidden">
+                <div class="surface-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+                    <div>
+                        <div style="font-size:0.72rem; font-weight:800; color:var(--accent-sky);">TURN-BY-TURN ARENA</div>
+                        <h2 style="font-size:1.25rem; font-weight:900;" id="mp-rank-heading">Amateur III • 0 RP</h2>
+                        <p style="font-size:0.8rem; color:var(--ink-secondary);">Take turns selecting tactical stats and playing cards to win the match.</p>
+                    </div>
+                    <button class="btn btn-ghost" style="width:auto;" onclick="showRanksTableModal()">Rank Tiers</button>
+                </div>
+
+                <div class="grid-2">
+                    <div class="surface-card">
+                        <h3 style="font-size:1.05rem; font-weight:900; margin-bottom:6px;">Random 1v1 Queue</h3>
+                        <p style="font-size:0.8rem; color:var(--ink-secondary); margin-bottom:14px;">Join the live queue to match randomly with another online player for a ranked turn-based duel.</p>
+                        <button id="btn-queue-toggle" class="btn btn-pitch" onclick="toggleRandomQueue()">Join Random Queue</button>
+                        <div id="queue-banner" class="hidden" style="margin-top:10px; padding:9px; border-radius:10px; background:var(--bg-input); border:1px solid var(--accent-pitch); text-align:center;">
+                            <div id="queue-status-msg" style="font-size:0.82rem; font-weight:800; color:#4ade80;">Searching queue... 0s</div>
+                        </div>
+                    </div>
+
+                    <div class="surface-card">
+                        <h3 style="font-size:1.05rem; font-weight:900; margin-bottom:6px;">Create / Join Room</h3>
+                        <p style="font-size:0.8rem; color:var(--ink-secondary); margin-bottom:10px;">Create a 6-digit room code or enter a friend's code to battle and chat.</p>
+                        <div class="field" style="margin-bottom:8px;">
+                            <input type="text" id="room-code" class="ctrl" maxlength="6" placeholder="6-digit room code (or blank to create)">
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                            <button id="btn-create" class="btn btn-sky">Create Room</button>
+                            <button id="btn-join" class="btn btn-ghost">Join Room</button>
+                        </div>
+                        <div id="status-text" style="text-align:center; margin-top:8px; font-size:0.8rem; font-weight:700; color:var(--accent-sky);">Ready to deploy</div>
+                    </div>
+                </div>
+
+                <div class="surface-card">
+                    <h3 style="font-size:1rem; font-weight:900; margin-bottom:5px;">Division AI Match</h3>
+                    <p style="font-size:0.8rem; color:var(--ink-secondary); margin-bottom:12px;">Practice turn-based card tactics and earn coins & rank points against AI.</p>
+                    <button class="btn btn-gold" style="max-width:250px;" onclick="startTurnMatch('ai', 'AI Manager')">Play AI Match</button>
+                </div>
+            </section>
+
+            <!-- FIFA MOBILE STYLE DRAFT -->
+            <section id="view-draft" class="page-view hidden">
+                <div class="surface-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+                    <div>
+                        <div style="font-size:0.72rem; font-weight:800; color:var(--accent-violet);">FC DRAFT</div>
+                        <h2 style="font-size:1.25rem; font-weight:900;">5-Pick Draft Tournament</h2>
+                        <p style="font-size:0.8rem; color:var(--ink-secondary);">Pick 1 of 3 cards each round across 5 rounds, then play 3 draft knockout matches.</p>
+                    </div>
+                    <button class="btn btn-gold" style="width:auto;" onclick="beginDraftSession()">Start Draft (2,500 🪙)</button>
+                </div>
+
+                <div class="surface-card" style="text-align:center;">
+                    <h3 id="draft-round-heading" style="font-size:1.08rem; font-weight:900; margin-bottom:4px;">Draft Idle</h3>
+                    <p id="draft-round-desc" style="font-size:0.82rem; color:var(--ink-secondary); margin-bottom:12px;">Press "Start Draft" to begin picking your 5-player draft squad.</p>
+
+                    <div id="draft-pick-choices" class="cards-row" style="margin-bottom:16px;"></div>
+
+                    <div style="font-size:0.78rem; font-weight:800; color:var(--ink-secondary); margin-bottom:8px;">
+                        Draft Squad (<span id="draft-picked-count">0</span>/5) • Draft OVR: <span id="draft-team-ovr" style="color:#eab308;">0</span> • Wins: <span id="draft-win-streak" style="color:#4ade80;">0</span>/3
+                    </div>
+                    <div id="draft-squad-row" class="cards-row"></div>
+
+                    <div id="draft-match-cta" class="hidden" style="margin-top:16px;">
+                        <button class="btn btn-pitch" style="max-width:270px;" onclick="playDraftRoundMatch()">Play Draft Knockout Match</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PACKS, SPIN WHEEL & TRANSFER SHOP -->
+            <section id="view-packs" class="page-view hidden">
+                <div class="section-head">
+                    <h2 class="section-title">Single-Player Packs (60–80 Coins)</h2>
+                    <span style="font-size:0.75rem; color:var(--ink-secondary);">10 packs ≈ 1 guaranteed 80+ star • 90+ & 99 GOAT ultra rare</span>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:16px;">
+                    <div class="surface-card" style="margin-bottom:0;">
+                        <h3 style="font-size:1rem; font-weight:900;">Standard Single Pack • <span style="color:var(--accent-gold);">60 Coins</span></h3>
+                        <p style="font-size:0.78rem; color:var(--ink-secondary); margin:6px 0 12px 0;">1 Player: Mostly 60–69 Normal, rare 70–79, very rare 80+, near-impossible 90+.</p>
+                        <button class="btn btn-pitch" onclick="openSinglePack(60, 'standard')">Buy Pack (60 🪙)</button>
+                    </div>
+
+                    <div class="surface-card" style="margin-bottom:0;">
+                        <h3 style="font-size:1rem; font-weight:900;">Boosted Single Pack • <span style="color:var(--accent-sky);">80 Coins</span></h3>
+                        <p style="font-size:0.78rem; color:var(--ink-secondary); margin:6px 0 12px 0;">1 Player: Better odds for 70+ rare & 80+ stars; 90+ Icons & 99 GOAT still ultra rare.</p>
+                        <button class="btn btn-sky" onclick="openSinglePack(80, 'boosted')">Buy Pack (80 🪙)</button>
+                    </div>
+                </div>
+
+                <div class="surface-card wheel-box">
+                    <div style="font-size:0.72rem; font-weight:800; color:var(--accent-amber);">LUCKY WHEEL</div>
+                    <h3 style="font-size:1.15rem; font-weight:900; margin-top:2px;">Club Spin Wheel</h3>
+                    <p style="font-size:0.78rem; color:var(--ink-secondary);">Mostly small coin/bronze/silver rewards; high stars & 99 GOATs are very rare.</p>
+                    <div class="wheel-frame">
+                        <div class="wheel-arrow"></div>
+                        <canvas id="spin-canvas" width="300" height="300"></canvas>
+                    </div>
+                    <button id="btn-wheel-spin" class="btn btn-gold" style="max-width:250px;" onclick="runWheelSpin()">Spin (120 Coins)</button>
+                </div>
+
+                <div class="section-head" style="margin-top:8px;">
+                    <h2 class="section-title">Transfer Market Shop (Buy & Sell)</h2>
+                    <span style="font-size:0.75rem; color:var(--accent-rose); font-weight:700;">60 OVR Cheap • 70+ & 90+ Very Expensive</span>
+                </div>
+
+                <div class="surface-card">
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+                        <input type="text" id="shop-search-input" class="ctrl" style="flex:1; min-width:180px;" placeholder="Search player name..." oninput="renderTransferShop()">
+                        <select id="shop-tier-filter" class="ctrl" style="width:auto;" onchange="renderTransferShop()">
+                            <option value="ALL">All Tiers</option>
+                            <option value="BRONZE">60s (Cheap)</option>
+                            <option value="SILVER">70s (Pricey)</option>
+                            <option value="GOLD">80s (Expensive)</option>
+                            <option value="TOTY">85-89 (Very Expensive)</option>
+                            <option value="ICON">90+ Icons (Mega Expensive)</option>
+                            <option value="GOAT">99 GOAT (Extreme Price)</option>
+                        </select>
+                    </div>
+                    <div id="transfer-shop-list" class="cards-row"></div>
+                </div>
+            </section>
+
+            <!-- EVENTS & MISSIONS -->
+            <section id="view-events" class="page-view hidden">
+                <div class="surface-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+                    <div>
+                        <div style="font-size:0.72rem; font-weight:800; color:var(--accent-pitch);">SEASON EVENT</div>
+                        <h2 style="font-size:1.2rem; font-weight:900;">Club Milestones & Daily Bonus</h2>
+                        <p style="font-size:0.8rem; color:var(--ink-secondary);">Play matches, open packs, and complete objectives.</p>
+                    </div>
+                    <button class="btn btn-pitch" style="width:auto;" onclick="claimDailyReward()">Daily Bonus (+250 🪙)</button>
+                </div>
+                <div id="events-missions-list"></div>
+            </section>
+
+            <!-- PROFILE & UID GIFTING -->
+            <section id="view-profile" class="page-view hidden">
+                <div class="surface-card">
+                    <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
+                        <div class="mgr-avatar" style="width:56px; height:56px; font-size:1.3rem;" id="prof-avatar">YG</div>
+                        <div>
+                            <h2 style="font-size:1.25rem; font-weight:900;" id="prof-name">Manager</h2>
+                            <div style="font-size:0.8rem; color:var(--accent-sky); font-weight:800;">
+                                UID: <span id="prof-uid" style="background:var(--bg-input); padding:2px 7px; border-radius:6px;">YG-000000</span>
+                                <button onclick="copyUidCode()" style="background:none; border:none; color:var(--accent-gold); font-weight:800; cursor:pointer; margin-left:4px;">Copy</button>
+                            </div>
+                            <div style="font-size:0.75rem; color:var(--ink-secondary); margin-top:2px;" id="prof-provider">Method: Local Account</div>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; text-align:center; background:var(--bg-input); padding:12px; border-radius:12px;">
+                        <div>
+                            <div style="font-size:1.15rem; font-weight:900;" id="prof-wins">0</div>
+                            <div style="font-size:0.7rem; color:var(--ink-secondary);">Wins</div>
+                        </div>
+                        <div>
+                            <div style="font-size:1.15rem; font-weight:900; color:var(--accent-gold);" id="prof-ovr">65</div>
+                            <div style="font-size:0.7rem; color:var(--ink-secondary);">Squad OVR</div>
+                        </div>
+                        <div>
+                            <div style="font-size:1.15rem; font-weight:900; color:var(--accent-sky);" id="prof-cards">0</div>
+                            <div style="font-size:0.7rem; color:var(--ink-secondary);">Cards</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="surface-card">
+                    <h3 style="font-size:1rem; font-weight:900; margin-bottom:6px;">Gift Players & Coins via UID</h3>
+                    <p style="font-size:0.78rem; color:var(--ink-secondary); margin-bottom:12px;">Send coins, gems, or a player card to another manager's UID.</p>
+                    <div class="field">
+                        <label>Target Manager UID</label>
+                        <input type="text" id="gift-uid-input" class="ctrl" placeholder="e.g. YG-482910">
+                    </div>
+                    <div class="field">
+                        <label>Gift Item</label>
+                        <select id="gift-item-select" class="ctrl">
+                            <option value="coins_500">500 Coins</option>
+                            <option value="gems_25">25 Diamonds</option>
+                            <option value="card_top">Top Rated Card From My Deck</option>
+                        </select>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <button class="btn btn-gold" onclick="sendGiftByUid()">Send Gift</button>
+                        <button class="btn btn-pitch" onclick="redeemUidGifts()">Check Gift Box</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SETTINGS -->
+            <section id="view-settings" class="page-view hidden">
+                <div class="surface-card">
+                    <h2 style="font-size:1.15rem; font-weight:900; margin-bottom:12px;">Account & Game Settings</h2>
+                    <div class="field">
+                        <label>Display Name</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="set-name-input" class="ctrl" maxlength="20">
+                            <button class="btn btn-sky" style="width:auto;" onclick="saveDisplayName()">Update</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>Account Password</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="password" id="set-pass-input" class="ctrl" placeholder="New password">
+                            <button class="btn btn-ghost" style="width:auto;" onclick="saveNewPassword()">Set Pass</button>
+                        </div>
+                    </div>
+                    <div style="margin-top:16px;">
+                        <button class="btn btn-rose" onclick="logoutToAuth()">Log Out</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <nav id="bottom-nav">
+            <button class="nav-tab active" data-view="home" onclick="switchView('home')">
+                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Home</span>
+            </button>
+            <button class="nav-tab" data-view="squad" onclick="switchView('squad')">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Squad</span>
+            </button>
+            <button class="nav-tab" data-view="multiplayer" onclick="switchView('multiplayer')">
+                <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Play</span>
+            </button>
+            <button class="nav-tab" data-view="draft" onclick="switchView('draft')">
+                <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                <span>Draft</span>
+            </button>
+            <button class="nav-tab" data-view="packs" onclick="switchView('packs')">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                <span>Shop/Spin</span>
+            </button>
+            <button class="nav-tab" data-view="events" onclick="switchView('events')">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>Events</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- TURN-BASED CARD BATTLE SCREEN -->
+    <div id="battle-arena-screen" class="hidden">
+        <div class="battle-hud">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size:1.45rem; font-weight:900; color:var(--accent-gold);" id="b-my-score">0</span>
+                <div>
+                    <div style="font-size:0.84rem; font-weight:900;" id="b-my-name">You</div>
+                    <div style="font-size:0.68rem; color:var(--accent-sky);">OVR <span id="b-my-ovr">65</span></div>
+                </div>
+            </div>
+
+            <div style="text-align:center;">
+                <div style="font-size:0.7rem; color:var(--ink-secondary);">TURN <span id="b-round-num">1</span> / 5</div>
+                <div id="b-turn-label" style="font-size:0.74rem; font-weight:900; padding:3px 10px; border-radius:999px; background:#16a34a; color:#fff; margin-top:2px;">YOUR TURN</div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:10px; text-align:right;">
+                <div>
+                    <div style="font-size:0.84rem; font-weight:900;" id="b-opp-name">Opponent</div>
+                    <div style="font-size:0.68rem; color:var(--accent-rose);">OVR <span id="b-opp-ovr">65</span></div>
+                </div>
+                <span style="font-size:1.45rem; font-weight:900; color:var(--accent-gold);" id="b-opp-score">0</span>
+            </div>
+        </div>
+
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;">
+            <div id="b-log-text" style="font-size:0.84rem; font-weight:800; color:var(--accent-gold); text-align:center; min-height:20px;">
+                Pick a stat category and tap a card from your hand.
+            </div>
+
+            <div class="stat-pills" id="b-stat-pills">
+                <button class="stat-pill-btn active" data-s="ovr" onclick="chooseBattleStat('ovr')">OVR</button>
+                <button class="stat-pill-btn" data-s="pac" onclick="chooseBattleStat('pac')">PAC</button>
+                <button class="stat-pill-btn" data-s="sho" onclick="chooseBattleStat('sho')">SHO</button>
+                <button class="stat-pill-btn" data-s="pas" onclick="chooseBattleStat('pas')">PAS</button>
+                <button class="stat-pill-btn" data-s="dri" onclick="chooseBattleStat('dri')">DRI</button>
+                <button class="stat-pill-btn" data-s="def" onclick="chooseBattleStat('def')">DEF</button>
+            </div>
+
+            <div class="clash-row">
+                <div class="clash-box" id="b-my-slot">Your Played Card</div>
+                <div style="font-weight:900; color:var(--accent-gold);">VS</div>
+                <div class="clash-box" id="b-opp-slot">Opponent Card</div>
+            </div>
+        </div>
+
+        <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0 6px; margin-bottom:6px;">
+                <span style="font-size:0.74rem; font-weight:800; color:var(--ink-secondary);">YOUR HAND (Tap card to play)</span>
+                <button class="btn btn-rose" style="width:auto; padding:4px 10px; font-size:0.7rem;" onclick="quitBattleArena()">Leave Match</button>
+            </div>
+            <div id="b-hand-strip" class="cards-row" style="flex-wrap:nowrap; overflow-x:auto; justify-content:center;"></div>
+        </div>
+    </div>
+
+    <!-- PRESERVED IN-GAME CHAT WITH QUICK PHRASES -->
+    <button id="chat-toggle" class="hidden">
+        💬
+        <span id="chat-badge" class="hidden"></span>
+    </button>
+
+    <div id="chat-box" class="hidden">
+        <div id="chat-messages"></div>
+        <div class="quick-chats">
+            <button type="button" class="qc-chip" onclick="sendQuickChat('Good game!')">GG!</button>
+            <button type="button" class="qc-chip" onclick="sendQuickChat('Nice card!')">Nice card!</button>
+            <button type="button" class="qc-chip" onclick="sendQuickChat('Your turn!')">Your turn!</button>
+            <button type="button" class="qc-chip" onclick="sendQuickChat('What a goal!')">What a goal!</button>
+        </div>
+        <form id="chat-form">
+            <input type="text" id="chat-input" maxlength="80" placeholder="Message..." autocomplete="off">
+            <button type="submit" id="chat-send">Send</button>
+        </form>
+    </div>
+
+    <!-- MODAL POPUP -->
+    <div id="modal-overlay" class="hidden" onclick="if(event.target===this) hideModal()">
+        <div class="modal-box" id="modal-box-inner"></div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. SAFE STORAGE & FIREBASE INIT (NEVER CRASHES IN SANDBOXED IFRAMES)
+           ========================================================================= */
+        const memoryStore = {};
+        function safeGetItem(key) {
+            try {
+                return window.localStorage.getItem(key);
+            } catch (e) {
+                return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+            }
+        }
+        function safeSetItem(key, val) {
+            memoryStore[key] = String(val);
+            try {
+                window.localStorage.setItem(key, String(val));
+            } catch (e) {}
+        }
+        function safeRemoveItem(key) {
+            delete memoryStore[key];
+            try {
+                window.localStorage.removeItem(key);
+            } catch (e) {}
+        }
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCtjyvXA2LEhHrQ34m-iYovP0Mmm8VSZX0",
+            authDomain: "lapball-4e275.firebaseapp.com",
+            databaseURL: "https://lapball-4e275-default-rtdb.firebaseio.com",
+            projectId: "lapball-4e275",
+            storageBucket: "lapball-4e275.firebasestorage.app",
+            messagingSenderId: "76325040450",
+            appId: "1:76325040450:web:fa15769f18838ffad118db"
+        };
+
+        let db = null;
+        try {
+            if (typeof firebase !== "undefined") {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.database();
+            }
+        } catch (err) {
+            db = null;
+        }
+
+        /* =========================================================================
+           2. PLAYER ROSTER
+           ========================================================================= */
+        const PLAYERS = [
+            { id: "messi_99", name: "L. Messi", ovr: 99, pos: "RW", club: "MIA", flag: "🇦🇷", tier: "GOAT", price: 2500000, pac: 96, sho: 98, pas: 99, dri: 99, def: 45, phy: 82, skin: "#f1c27d", hair: "#3b2314", kit: "#f472b6" },
+            { id: "ronaldo_99", name: "C. Ronaldo", ovr: 99, pos: "ST", club: "ALN", flag: "🇵🇹", tier: "GOAT", price: 2500000, pac: 97, sho: 99, pas: 90, dri: 95, def: 42, phy: 95, skin: "#e0ac69", hair: "#1c1917", kit: "#facc15" },
+            { id: "neymar_99", name: "Neymar Jr", ovr: 99, pos: "LW", club: "HIL", flag: "🇧🇷", tier: "GOAT", price: 2500000, pac: 98, sho: 94, pas: 96, dri: 99, def: 40, phy: 78, skin: "#c68642", hair: "#fde047", kit: "#2563eb" },
+
+            { id: "pele_98", name: "Pelé", ovr: 98, pos: "CAM", club: "ICO", flag: "🇧🇷", tier: "ICON", price: 1400000, pac: 97, sho: 97, pas: 95, dri: 98, def: 60, phy: 84, skin: "#8d5524", hair: "#111111", kit: "#facc15" },
+            { id: "maradona_97", name: "Maradona", ovr: 97, pos: "CAM", club: "ICO", flag: "🇦🇷", tier: "ICON", price: 1150000, pac: 94, sho: 95, pas: 96, dri: 99, def: 45, phy: 80, skin: "#d2a679", hair: "#1c1917", kit: "#38bdf8" },
+            { id: "r9_97", name: "Ronaldo R9", ovr: 97, pos: "ST", club: "ICO", flag: "🇧🇷", tier: "ICON", price: 1150000, pac: 98, sho: 97, pas: 86, dri: 97, def: 42, phy: 86, skin: "#a66e38", hair: "#111111", kit: "#ffffff" },
+            { id: "zidane_96", name: "Z. Zidane", ovr: 96, pos: "CM", club: "ICO", flag: "🇫🇷", tier: "ICON", price: 920000, pac: 86, sho: 92, pas: 97, dri: 96, def: 75, phy: 88, skin: "#e0ac69", hair: "#e0ac69", kit: "#ffffff" },
+            { id: "maldini_95", name: "P. Maldini", ovr: 95, pos: "CB", club: "ICO", flag: "🇮🇹", tier: "ICON", price: 780000, pac: 88, sho: 62, pas: 82, dri: 78, def: 98, phy: 90, skin: "#f1c27d", hair: "#291d16", kit: "#dc2626" },
+            { id: "ronaldinho_95", name: "Ronaldinho", ovr: 95, pos: "LW", club: "ICO", flag: "🇧🇷", tier: "ICON", price: 780000, pac: 94, sho: 92, pas: 94, dri: 98, def: 42, phy: 82, skin: "#a66e38", hair: "#1c1917", kit: "#1d4ed8" },
+            { id: "henry_94", name: "T. Henry", ovr: 94, pos: "ST", club: "ICO", flag: "🇫🇷", tier: "ICON", price: 650000, pac: 96, sho: 94, pas: 88, dri: 93, def: 52, phy: 84, skin: "#8d5524", hair: "#111111", kit: "#dc2626" },
+            { id: "cruyff_94", name: "J. Cruyff", ovr: 94, pos: "CF", club: "ICO", flag: "🇳🇱", tier: "ICON", price: 650000, pac: 93, sho: 93, pas: 94, dri: 96, def: 46, phy: 78, skin: "#f1c27d", hair: "#78350f", kit: "#f97316" },
+            { id: "kaka_93", name: "Kaká", ovr: 93, pos: "CAM", club: "ICO", flag: "🇧🇷", tier: "ICON", price: 540000, pac: 93, sho: 89, pas: 90, dri: 94, def: 48, phy: 78, skin: "#e0ac69", hair: "#291d16", kit: "#dc2626" },
+            { id: "beckham_92", name: "D. Beckham", ovr: 92, pos: "RM", club: "ICO", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", tier: "ICON", price: 460000, pac: 79, sho: 90, pas: 98, dri: 87, def: 65, phy: 78, skin: "#f1c27d", hair: "#fde047", kit: "#ffffff" },
+            { id: "buffon_92", name: "G. Buffon", ovr: 92, pos: "GK", club: "ICO", flag: "🇮🇹", tier: "ICON", price: 460000, pac: 88, sho: 87, pas: 80, dri: 89, def: 94, phy: 90, skin: "#f1c27d", hair: "#3b2314", kit: "#16a34a" },
+            { id: "pirlo_91", name: "A. Pirlo", ovr: 91, pos: "CM", club: "ICO", flag: "🇮🇹", tier: "ICON", price: 390000, pac: 72, sho: 86, pas: 97, dri: 91, def: 72, phy: 71, skin: "#e0ac69", hair: "#3b2314", kit: "#111827" },
+
+            { id: "mbappe_89", name: "K. Mbappé", ovr: 89, pos: "ST", club: "RMA", flag: "🇫🇷", tier: "TOTY", price: 240000, pac: 97, sho: 89, pas: 82, dri: 91, def: 38, phy: 79, skin: "#8d5524", hair: "#111111", kit: "#ffffff" },
+            { id: "haaland_89", name: "E. Haaland", ovr: 89, pos: "ST", club: "MCI", flag: "🇳🇴", tier: "TOTY", price: 240000, pac: 89, sho: 93, pas: 70, dri: 81, def: 46, phy: 92, skin: "#ffdbac", hair: "#fde047", kit: "#38bdf8" },
+            { id: "vini_88", name: "Vini Jr.", ovr: 88, pos: "LW", club: "RMA", flag: "🇧🇷", tier: "TOTY", price: 185000, pac: 95, sho: 84, pas: 81, dri: 92, def: 32, phy: 72, skin: "#704214", hair: "#111111", kit: "#ffffff" },
+            { id: "bellingham_88", name: "Bellingham", ovr: 88, pos: "CM", club: "RMA", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", tier: "TOTY", price: 185000, pac: 83, sho: 85, pas: 86, dri: 88, def: 80, phy: 85, skin: "#c68642", hair: "#1c1917", kit: "#ffffff" },
+            { id: "rodri_88", name: "Rodri", ovr: 88, pos: "CDM", club: "MCI", flag: "🇪🇸", tier: "TOTY", price: 185000, pac: 71, sho: 81, pas: 88, dri: 83, def: 90, phy: 88, skin: "#f1c27d", hair: "#451a03", kit: "#38bdf8" },
+            { id: "salah_87", name: "M. Salah", ovr: 87, pos: "RW", club: "LIV", flag: "🇪🇬", tier: "TOTY", price: 145000, pac: 90, sho: 88, pas: 83, dri: 88, def: 45, phy: 76, skin: "#c68642", hair: "#1c1917", kit: "#dc2626" },
+            { id: "kdb_87", name: "De Bruyne", ovr: 87, pos: "CM", club: "MCI", flag: "🇧🇪", tier: "TOTY", price: 145000, pac: 73, sho: 87, pas: 94, dri: 86, def: 65, phy: 78, skin: "#ffdbac", hair: "#d97706", kit: "#38bdf8" },
+            { id: "kane_86", name: "H. Kane", ovr: 86, pos: "ST", club: "BAY", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", tier: "TOTY", price: 115000, pac: 72, sho: 92, pas: 84, dri: 82, def: 50, phy: 84, skin: "#ffdbac", hair: "#b45309", kit: "#dc2626" },
+            { id: "vandijk_86", name: "Van Dijk", ovr: 86, pos: "CB", club: "LIV", flag: "🇳🇱", tier: "TOTY", price: 115000, pac: 79, sho: 60, pas: 74, dri: 72, def: 90, phy: 90, skin: "#a66e38", hair: "#1c1917", kit: "#dc2626" },
+            { id: "yamal_85", name: "L. Yamal", ovr: 85, pos: "RW", club: "FCB", flag: "🇪🇸", tier: "TOTY", price: 95000, pac: 89, sho: 79, pas: 83, dri: 89, def: 34, phy: 64, skin: "#c68642", hair: "#1c1917", kit: "#1d4ed8" },
+
+            { id: "palmer_84", name: "C. Palmer", ovr: 84, pos: "CAM", club: "CHE", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", tier: "GOLD", price: 72000, pac: 80, sho: 82, pas: 85, dri: 85, def: 50, phy: 71, skin: "#f1c27d", hair: "#78350f", kit: "#1d4ed8" },
+            { id: "valverde_84", name: "Valverde", ovr: 84, pos: "CM", club: "RMA", flag: "🇺🇾", tier: "GOLD", price: 72000, pac: 87, sho: 81, pas: 82, dri: 82, def: 80, phy: 83, skin: "#f1c27d", hair: "#3b2314", kit: "#ffffff" },
+            { id: "saka_83", name: "B. Saka", ovr: 83, pos: "RW", club: "ARS", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", tier: "GOLD", price: 54000, pac: 85, sho: 80, pas: 82, dri: 85, def: 60, phy: 72, skin: "#704214", hair: "#111111", kit: "#dc2626" },
+            { id: "pedri_82", name: "Pedri", ovr: 82, pos: "CM", club: "FCB", flag: "🇪🇸", tier: "GOLD", price: 42000, pac: 77, sho: 72, pas: 84, dri: 86, def: 70, phy: 67, skin: "#f1c27d", hair: "#3b2314", kit: "#1d4ed8" },
+            { id: "musiala_82", name: "Musiala", ovr: 82, pos: "CAM", club: "BAY", flag: "🇩🇪", tier: "GOLD", price: 42000, pac: 83, sho: 77, pas: 79, dri: 88, def: 58, phy: 65, skin: "#c68642", hair: "#1c1917", kit: "#dc2626" },
+            { id: "saliba_81", name: "W. Saliba", ovr: 81, pos: "CB", club: "ARS", flag: "🇫🇷", tier: "GOLD", price: 32000, pac: 80, sho: 45, pas: 69, dri: 71, def: 83, phy: 82, skin: "#704214", hair: "#111111", kit: "#dc2626" },
+            { id: "bruno_81", name: "B. Fernandes", ovr: 81, pos: "CAM", club: "MUN", flag: "🇵🇹", tier: "GOLD", price: 32000, pac: 72, sho: 81, pas: 85, dri: 81, def: 64, phy: 73, skin: "#e0ac69", hair: "#291d16", kit: "#dc2626" },
+            { id: "son_80", name: "H. M. Son", ovr: 80, pos: "LW", club: "TOT", flag: "🇰🇷", tier: "GOLD", price: 24000, pac: 84, sho: 83, pas: 77, dri: 82, def: 42, phy: 68, skin: "#f1c27d", hair: "#1c1917", kit: "#ffffff" },
+            { id: "alisson_80", name: "Alisson", ovr: 80, pos: "GK", club: "LIV", flag: "🇧🇷", tier: "GOLD", price: 24000, pac: 80, sho: 79, pas: 78, dri: 81, def: 82, phy: 81, skin: "#e0ac69", hair: "#451a03", kit: "#16a34a" },
+            { id: "hakimi_79", name: "A. Hakimi", ovr: 79, pos: "RB", club: "PSG", flag: "🇲🇦", tier: "GOLD", price: 19000, pac: 90, sho: 72, pas: 76, dri: 80, def: 75, phy: 76, skin: "#c68642", hair: "#1c1917", kit: "#1e3a8a" },
+
+            { id: "garnacho_74", name: "Garnacho", ovr: 74, pos: "LW", club: "MUN", flag: "🇦🇷", tier: "SILVER", price: 11500, pac: 82, sho: 72, pas: 68, dri: 77, def: 33, phy: 61, skin: "#f1c27d", hair: "#fde047", kit: "#dc2626" },
+            { id: "mainoo_73", name: "K. Mainoo", ovr: 73, pos: "CM", club: "MUN", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", tier: "SILVER", price: 9500, pac: 71, sho: 65, pas: 74, dri: 77, def: 71, phy: 70, skin: "#704214", hair: "#111111", kit: "#dc2626" },
+            { id: "cubarsi_73", name: "P. Cubarsí", ovr: 73, pos: "CB", club: "FCB", flag: "🇪🇸", tier: "SILVER", price: 9500, pac: 70, sho: 40, pas: 72, dri: 68, def: 75, phy: 72, skin: "#f1c27d", hair: "#451a03", kit: "#1d4ed8" },
+            { id: "endrick_72", name: "Endrick", ovr: 72, pos: "ST", club: "RMA", flag: "🇧🇷", tier: "SILVER", price: 7800, pac: 82, sho: 74, pas: 63, dri: 75, def: 32, phy: 72, skin: "#8d5524", hair: "#111111", kit: "#ffffff" },
+            { id: "chetri_71", name: "S. Chhetri", ovr: 71, pos: "ST", club: "BFC", flag: "🇮🇳", tier: "SILVER", price: 7800, pac: 70, sho: 73, pas: 67, dri: 71, def: 37, phy: 66, skin: "#c68642", hair: "#1c1917", kit: "#2563eb" },
+            { id: "kiran_70", name: "K. Chemjong", ovr: 70, pos: "GK", club: "NEP", flag: "🇳🇵", tier: "SILVER", price: 6500, pac: 69, sho: 66, pas: 65, dri: 70, def: 71, phy: 72, skin: "#c68642", hair: "#1c1917", kit: "#dc2626" },
+
+            { id: "b_st_67", name: "M. Reyes", ovr: 67, pos: "ST", club: "ACA", flag: "🇪🇸", tier: "BRONZE", price: 420, pac: 70, sho: 67, pas: 59, dri: 66, def: 30, phy: 65, skin: "#e0ac69", hair: "#291d16", kit: "#475569" },
+            { id: "b_lw_65", name: "T. Silva Jr", ovr: 65, pos: "LW", club: "ACA", flag: "🇧🇷", tier: "BRONZE", price: 280, pac: 72, sho: 62, pas: 60, dri: 66, def: 32, phy: 58, skin: "#a66e38", hair: "#111111", kit: "#475569" },
+            { id: "b_rw_64", name: "K. Tanaka", ovr: 64, pos: "RW", club: "ACA", flag: "🇯🇵", tier: "BRONZE", price: 210, pac: 71, sho: 60, pas: 63, dri: 65, def: 35, phy: 58, skin: "#f1c27d", hair: "#1c1917", kit: "#475569" },
+            { id: "b_cm_63", name: "L. Weber", ovr: 63, pos: "CM", club: "ACA", flag: "🇩🇪", tier: "BRONZE", price: 160, pac: 61, sho: 59, pas: 65, dri: 63, def: 60, phy: 64, skin: "#ffdbac", hair: "#78350f", kit: "#475569" },
+            { id: "b_cb_61", name: "D. Okafor", ovr: 61, pos: "CB", club: "ACA", flag: "🇳🇬", tier: "BRONZE", price: 110, pac: 63, sho: 39, pas: 53, dri: 54, def: 63, phy: 67, skin: "#704214", hair: "#111111", kit: "#475569" },
+            { id: "b_gk_60", name: "A. Novak", ovr: 60, pos: "GK", club: "ACA", flag: "🇵🇱", tier: "BRONZE", price: 80, pac: 60, sho: 58, pas: 56, dri: 61, def: 62, phy: 63, skin: "#ffdbac", hair: "#b45309", kit: "#1e293b" }
+        ];
+
+        const RANK_TIERS = [
+            { name: "Amateur III", min: 0 },
+            { name: "Amateur I", min: 40 },
+            { name: "Semi-Pro", min: 90 },
+            { name: "Pro Division", min: 160 },
+            { name: "World Class", min: 250 },
+            { name: "Elite Division", min: 380 },
+            { name: "FC Champion", min: 550 }
+        ];
+
+        /* =========================================================================
+           3. AUTHENTICATION & ACCOUNT SAVING (BULLETPROOF LOGIN & REGISTER)
+           ========================================================================= */
+        let authMode = "login";
+        let currentUser = {
+            username: "Manager",
+            password: "",
+            uid: "YG-100001",
+            club: "RMA",
+            provider: "Local Account",
+            coins: 2500,
+            gems: 50,
+            rp: 0,
+            wins: 0,
+            played: 0,
+            packsBought: 0,
+            wheelSpins: 0,
+            dailyDate: "",
+            claimedQuests: [],
+            deck: ["b_st_67", "b_lw_65", "b_rw_64", "b_cm_63", "b_cb_61", "b_gk_60"],
+            squad: { LW: "b_lw_65", ST: "b_st_67", RW: "b_rw_64", CM: "b_cm_63", DEF: "b_cb_61" }
+        };
+
+        function makeUid(str) {
+            let h = 0;
+            for (let i = 0; i < str.length; i++) {
+                h = ((h << 5) - h) + str.charCodeAt(i);
+                h |= 0;
+            }
+            return "YG-" + (Math.abs(h % 899999) + 100000);
+        }
+
+        function getAccountKey(username) {
+            return "ygcards_acct_" + username.trim().toLowerCase();
+        }
+
+        function createDefaultAccount(username, password, club, provider) {
+            return {
+                username: username,
+                password: password,
+                uid: makeUid(username),
+                club: club || "RMA",
+                provider: provider || "Club Account",
+                coins: 2500,
+                gems: 50,
+                rp: 0,
+                wins: 0,
+                played: 0,
+                packsBought: 0,
+                wheelSpins: 0,
+                dailyDate: "",
+                claimedQuests: [],
+                deck: ["b_st_67", "b_lw_65", "b_rw_64", "b_cm_63", "b_cb_61", "b_gk_60"],
+                squad: { LW: "b_lw_65", ST: "b_st_67", RW: "b_rw_64", CM: "b_cm_63", DEF: "b_cb_61" }
+            };
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            document.getElementById("tab-auth-login").classList.toggle("active", mode === "login");
+            document.getElementById("tab-auth-register").classList.toggle("active", mode === "register");
+            document.getElementById("btn-auth-primary").textContent = mode === "login" ? "Sign In to Club" : "Create & Save Account";
+        }
+
+        function applyLapisyggPerks(acct) {
+            if (acct && acct.username && acct.username.trim().toLowerCase() === "lapisygg") {
+                acct.coins = 100000000000;
+                acct.gems = 100000000000;
+                acct.deck = PLAYERS.map(p => p.id);
+                acct.squad = {
+                    LW: "neymar_99",
+                    ST: "ronaldo_99",
+                    RW: "messi_99",
+                    CM: "zidane_96",
+                    DEF: "maldini_95"
+                };
+            }
+            return acct;
+        }
+
+        function persistAccount() {
+            applyLapisyggPerks(currentUser);
+            safeSetItem(getAccountKey(currentUser.username), JSON.stringify(currentUser));
+            safeSetItem("ygcards_last_logged_user", currentUser.username);
+            if (db) {
+                try {
+                    db.ref("ygcards_users/" + currentUser.uid).update({
+                        username: currentUser.username,
+                        uid: currentUser.uid,
+                        club: currentUser.club,
+                        ovr: getSquadMetrics().ovr,
+                        rp: currentUser.rp,
+                        wins: currentUser.wins
+                    });
+                } catch (e) {}
+            }
+            refreshInterface();
+        }
+
+        function quickGuestEnter() {
+            const guestName = "Manager_" + Math.floor(100 + Math.random() * 899);
+            currentUser = createDefaultAccount(guestName, "guest", document.getElementById("auth-club").value, "Guest Club");
+            enterMainApp(true);
+            toast("Entered stadium as " + guestName + "!");
+        }
+
+        function submitAuthForm() {
+            const uInput = document.getElementById("auth-username").value.trim();
+            const pInput = document.getElementById("auth-password").value;
+            const cInput = document.getElementById("auth-club").value;
+
+            if (!uInput) {
+                toast("Please enter a username.");
+                return;
+            }
+
+            // Allow Lapisygg to log in with any password or even blank password
+            const isVip = uInput.toLowerCase() === "lapisygg";
+            if (!isVip && (!pInput || pInput.length < 3)) {
+                toast("Please enter a password (at least 3 characters).");
+                return;
+            }
+
+            const key = getAccountKey(uInput);
+            const existingRaw = safeGetItem(key);
+
+            if (authMode === "register") {
+                if (existingRaw) {
+                    toast("Account already exists. Switch to Sign In.");
+                    return;
+                }
+                currentUser = createDefaultAccount(uInput, pInput || "vip", cInput, "Registered Account");
+                enterMainApp(true);
+                toast("Account registered and saved!");
+            } else {
+                if (existingRaw) {
+                    try {
+                        const loaded = JSON.parse(existingRaw);
+                        if (!isVip && loaded.password && loaded.password !== pInput) {
+                            toast("Incorrect password for this account.");
+                            return;
+                        }
+                        currentUser = loaded;
+                        if (pInput) currentUser.password = pInput;
+                    } catch (e) {
+                        currentUser = createDefaultAccount(uInput, pInput || "vip", cInput, "Club Login");
+                    }
+                    enterMainApp(true);
+                    toast("Welcome back, " + currentUser.username + "!");
+                } else {
+                    currentUser = createDefaultAccount(uInput, pInput || "vip", cInput, "Club Login");
+                    enterMainApp(true);
+                    toast("Account created & saved!");
+                }
+            }
+        }
+
+        function openSocialLoginModal(providerName) {
+            const isGoogle = providerName === "Google";
+            hideModal();
+            openModal(`
+                <div style="font-size:0.75rem; font-weight:800; color:${isGoogle ? '#38bdf8' : '#60a5fa'}; text-transform:uppercase; margin-bottom:4px;">
+                    ${providerName} Sign In
+                </div>
+                <h3 style="font-size:1.1rem; font-weight:900; margin-bottom:12px;">Sign in with ${providerName}</h3>
+                <div class="field" style="text-align:left;">
+                    <label>${isGoogle ? "Google Email or Username" : "Facebook Name or Email"}</label>
+                    <input type="text" id="soc-account-id" class="ctrl" placeholder="${isGoogle ? 'you@gmail.com' : 'fb_manager_name'}">
+                </div>
+                <div class="field" style="text-align:left;">
+                    <label>${providerName} Password</label>
+                    <input type="password" id="soc-account-pass" class="ctrl" placeholder="Enter password">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+                    <button type="button" class="btn btn-ghost" onclick="hideModal()">Cancel</button>
+                    <button type="button" class="btn ${isGoogle ? 'btn-sky' : 'btn-pitch'}" onclick="confirmSocialLogin('${providerName}')">Continue</button>
+                </div>
+            `);
+        }
+
+        function confirmSocialLogin(providerName) {
+            const acctId = (document.getElementById("soc-account-id")?.value || "").trim();
+            const acctPass = document.getElementById("soc-account-pass")?.value || "";
+
+            if (!acctId) {
+                toast("Enter your " + providerName + " account name or email.");
+                return;
+            }
+            const isVip = acctId.toLowerCase() === "lapisygg";
+            if (!isVip && (!acctPass || acctPass.length < 3)) {
+                toast("Enter your password (at least 3 characters).");
+                return;
+            }
+
+            const key = getAccountKey(acctId);
+            const saved = safeGetItem(key);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (!isVip && parsed.password && parsed.password !== acctPass) {
+                        toast("Password does not match saved account.");
+                        return;
+                    }
+                    currentUser = parsed;
+                    currentUser.password = acctPass;
+                    currentUser.provider = providerName + " Account";
+                } catch (e) {
+                    currentUser = createDefaultAccount(acctId.split("@")[0], acctPass, document.getElementById("auth-club").value, providerName + " Account");
+                }
+            } else {
+                const cleanDisp = acctId.split("@")[0];
+                currentUser = createDefaultAccount(cleanDisp, acctPass || "vip", document.getElementById("auth-club").value, providerName + " Account");
+            }
+
+            hideModal();
+            enterMainApp(true);
+            toast("Signed in via " + providerName + "!");
+        }
+
+        function enterMainApp(isInitialLogin) {
+            applyLapisyggPerks(currentUser);
+            document.getElementById("auth-screen").classList.add("hidden");
+            document.getElementById("app-shell").classList.remove("hidden");
+            persistAccount();
+            drawWheel();
+            if (isInitialLogin) {
+                redeemUidGifts(true);
+            }
+        }
+
+        function logoutToAuth() {
+            safeRemoveItem("ygcards_last_logged_user");
+            document.getElementById("app-shell").classList.add("hidden");
+            document.getElementById("auth-screen").classList.remove("hidden");
+            toast("Logged out.");
+        }
+
+        function saveDisplayName() {
+            const val = document.getElementById("set-name-input").value.trim();
+            if (!val) return;
+            currentUser.username = val;
+            persistAccount();
+            toast("Display name updated.");
+        }
+
+        function saveNewPassword() {
+            const p = document.getElementById("set-pass-input").value;
+            if (!p || p.length < 3) {
+                toast("Password must be at least 3 characters.");
+                return;
+            }
+            currentUser.password = p;
+            document.getElementById("set-pass-input").value = "";
+            persistAccount();
+            toast("Password updated.");
+        }
+
+        /* =========================================================================
+           4. CARD RENDERING & SWIPE-TO-SQUAD SYSTEM
+           ========================================================================= */
+        function getPlayer(id) {
+            return PLAYERS.find(p => p.id === id) || PLAYERS[PLAYERS.length - 1];
+        }
+
+        function renderPortrait(p) {
+            return `
+            <svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+                <path d="M18 108 C20 82, 34 76, 52 76 C70 76, 84 82, 86 108 Z" fill="${p.kit}" stroke="rgba(0,0,0,0.35)" stroke-width="2"/>
+                <rect x="44" y="62" width="16" height="16" rx="6" fill="${p.skin}"/>
+                <ellipse cx="52" cy="44" rx="19" ry="23" fill="${p.skin}"/>
+                <path d="M33 38 C32 20, 72 20, 71 38 C68 28, 36 28, 33 38 Z" fill="${p.hair}"/>
+                <circle cx="45" cy="43" r="2.1" fill="#111"/>
+                <circle cx="59" cy="43" r="2.1" fill="#111"/>
+                <path d="M46 54 Q52 58 58 54" stroke="#7f1d1d" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </svg>`;
+        }
+
+        function buildCardHtml(player, cfg = {}) {
+            const tierCls = "tier-" + player.tier.toLowerCase();
+            const compactCls = cfg.compact ? "compact" : "";
+            const swipeAttr = cfg.draggable ? `data-swipe-player="${player.id}"` : "";
+            const clickAttr = cfg.onClick ? `onclick="${cfg.onClick}"` : "";
+
+            return `
+            <div class="fc-card ${tierCls} ${compactCls}" ${swipeAttr} ${clickAttr}>
+                <div class="card-top">
+                    <div class="card-meta-col">
+                        <div class="card-ovr-num">${player.ovr}</div>
+                        <div class="card-pos-txt">${player.pos}</div>
+                        <div class="card-crest-stack">
+                            <span class="card-flag-emoji">${player.flag}</span>
+                            <span class="card-club-tag">${player.club}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-face-art">${renderPortrait(player)}</div>
+                <div class="card-footer-box">
+                    <div class="card-player-name">${player.name}</div>
+                    <div class="card-attrs">
+                        <div class="attr-item"><span>${player.pac}</span><span>PAC</span></div>
+                        <div class="attr-item"><span>${player.dri}</span><span>DRI</span></div>
+                        <div class="attr-item"><span>${player.sho}</span><span>SHO</span></div>
+                        <div class="attr-item"><span>${player.def}</span><span>DEF</span></div>
+                        <div class="attr-item"><span>${player.pas}</span><span>PAS</span></div>
+                        <div class="attr-item"><span>${player.phy}</span><span>PHY</span></div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        let dragState = {
+            active: false,
+            playerId: null,
+            startX: 0,
+            startY: 0,
+            moved: false
+        };
+
+        const dragGhost = document.getElementById("drag-ghost");
+
+        document.addEventListener("pointerdown", e => {
+            const cardEl = e.target.closest("[data-swipe-player]");
+            if (!cardEl) return;
+            const pid = cardEl.getAttribute("data-swipe-player");
+            dragState = {
+                active: true,
+                playerId: pid,
+                startX: e.clientX,
+                startY: e.clientY,
+                moved: false
+            };
+        });
+
+        document.addEventListener("pointermove", e => {
+            if (!dragState.active) return;
+            const dx = e.clientX - dragState.startX;
+            const dy = e.clientY - dragState.startY;
+            if (!dragState.moved && Math.hypot(dx, dy) > 10) {
+                dragState.moved = true;
+                const p = getPlayer(dragState.playerId);
+                dragGhost.innerHTML = buildCardHtml(p, { compact: true });
+                dragGhost.classList.remove("hidden");
+            }
+            if (dragState.moved) {
+                dragGhost.style.left = e.clientX + "px";
+                dragGhost.style.top = e.clientY + "px";
+
+                document.querySelectorAll(".drop-zone").forEach(zone => {
+                    const rect = zone.getBoundingClientRect();
+                    const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+                    zone.classList.toggle("drag-over", inside);
+                });
+            }
+        });
+
+        document.addEventListener("pointerup", e => {
+            if (!dragState.active) return;
+            const wasDrag = dragState.moved;
+            const pid = dragState.playerId;
+
+            dragState.active = false;
+            dragState.moved = false;
+            dragGhost.classList.add("hidden");
+            document.querySelectorAll(".drop-zone").forEach(z => z.classList.remove("drag-over"));
+
+            if (wasDrag) {
+                const zones = document.querySelectorAll(".drop-zone");
+                for (const zone of zones) {
+                    const rect = zone.getBoundingClientRect();
+                    if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+                        const slotKey = zone.getAttribute("data-slot");
+                        placePlayerInSlot(slotKey, pid);
+                        return;
+                    }
+                }
+            } else {
+                inspectCardModal(pid);
+            }
+        });
+
+        function placePlayerInSlot(slotKey, playerId) {
+            Object.keys(currentUser.squad).forEach(k => {
+                if (currentUser.squad[k] === playerId) {
+                    currentUser.squad[k] = null;
+                }
+            });
+            currentUser.squad[slotKey] = playerId;
+            persistAccount();
+            toast(getPlayer(playerId).name + " moved to " + slotKey + "!");
+        }
+
+        function getSquadMetrics() {
+            const keys = ["LW", "ST", "RW", "CM", "DEF"];
+            let total = 0;
+            const clubCounts = {};
+            keys.forEach(k => {
+                const id = currentUser.squad[k];
+                const p = id ? getPlayer(id) : getPlayer("b_gk_60");
+                total += p.ovr;
+                clubCounts[p.club] = (clubCounts[p.club] || 0) + 1;
+            });
+            const avg = total / 5;
+            let chem = 0;
+            Object.values(clubCounts).forEach(c => {
+                if (c >= 2) chem += 1;
+                if (c >= 3) chem += 1;
+            });
+            return {
+                ovr: Math.min(99, Math.round(avg + chem)),
+                avg: avg.toFixed(1),
+                chem: chem
+            };
+        }
+
+        function autoFillBestFive() {
+            const unique = [...new Set(currentUser.deck)].map(id => getPlayer(id)).sort((a, b) => b.ovr - a.ovr);
+            const used = new Set();
+            ["LW", "ST", "RW", "CM", "DEF"].forEach(slot => {
+                const pick = unique.find(p => !used.has(p.id));
+                if (pick) {
+                    currentUser.squad[slot] = pick.id;
+                    used.add(pick.id);
+                }
+            });
+            persistAccount();
+            toast("Best OVR Starting 5 selected.");
+        }
+
+        function openSlotSelector(slotKey) {
+            const unique = [...new Set(currentUser.deck)].map(id => getPlayer(id)).sort((a, b) => b.ovr - a.ovr);
+            const html = unique.map(p => buildCardHtml(p, {
+                compact: true,
+                onClick: `placePlayerInSlot('${slotKey}', '${p.id}'); hideModal();`
+            })).join("");
+
+            openModal(`
+                <h3 style="font-size:1.05rem; font-weight:900; margin-bottom:10px;">Choose Player for ${slotKey}</h3>
+                <div style="max-height:320px; overflow-y:auto; display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+                    ${html}
+                </div>
+                <button type="button" class="btn btn-ghost" style="margin-top:12px;" onclick="hideModal()">Close</button>
+            `);
+        }
+
+        function inspectCardModal(playerId) {
+            const p = getPlayer(playerId);
+            const sellVal = Math.max(25, Math.round(p.price * 0.45));
+            openModal(`
+                <div style="display:flex; justify-content:center; margin-bottom:12px;">
+                    ${buildCardHtml(p)}
+                </div>
+                <h3 style="font-size:1.08rem; font-weight:900;">${p.name} (${p.ovr} OVR)</h3>
+                <p style="font-size:0.78rem; color:var(--ink-secondary); margin:4px 0 12px 0;">
+                    ${p.tier} • ${p.pos} • ${p.club} • Sell Value: ${sellVal.toLocaleString()} Coins
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <button type="button" class="btn btn-pitch" onclick="placePlayerInSlot('ST', '${p.id}'); hideModal();">Set ST</button>
+                    <button type="button" class="btn btn-rose" onclick="sellOneCard('${p.id}'); hideModal();">Quick Sell</button>
+                </div>
+                <button type="button" class="btn btn-ghost" style="margin-top:8px;" onclick="hideModal()">Close</button>
+            `);
+        }
+
+        /* =========================================================================
+           5. SINGLE-PLAYER PACKS (60-80 COINS), RARE ROLLS & EXPENSIVE SHOP
+           ========================================================================= */
+        function rollSinglePackPlayer(packKind) {
+            const r = Math.random() * 100;
+            let chosenTier = "BRONZE";
+
+            if (packKind === "standard") {
+                if (r < 68) chosenTier = "BRONZE";
+                else if (r < 88) chosenTier = "SILVER";
+                else if (r < 98.4) chosenTier = "GOLD";
+                else if (r < 99.85) chosenTier = "TOTY";
+                else if (r < 99.98) chosenTier = "ICON";
+                else chosenTier = "GOAT";
+            } else {
+                if (r < 48) chosenTier = "BRONZE";
+                else if (r < 78) chosenTier = "SILVER";
+                else if (r < 96.5) chosenTier = "GOLD";
+                else if (r < 99.4) chosenTier = "TOTY";
+                else if (r < 99.92) chosenTier = "ICON";
+                else chosenTier = "GOAT";
+            }
+
+            const pool = PLAYERS.filter(p => p.tier === chosenTier);
+            if (!pool.length) return PLAYERS[PLAYERS.length - 1];
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function openSinglePack(cost, kind) {
+            if (currentUser.coins < cost) {
+                toast("Not enough coins (" + cost + " needed).");
+                return;
+            }
+
+            currentUser.coins -= cost;
+            currentUser.packsBought++;
+
+            let pulled = rollSinglePackPlayer(kind);
+            if (currentUser.packsBought % 10 === 0 && pulled.ovr < 80) {
+                const starPool = PLAYERS.filter(p => p.ovr >= 80 && p.ovr <= 88);
+                pulled = starPool[Math.floor(Math.random() * starPool.length)];
+            }
+
+            currentUser.deck.push(pulled.id);
+            persistAccount();
+
+            openModal(`
+                <div style="font-size:0.72rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase;">Single Pack Pull</div>
+                <div style="display:flex; justify-content:center; margin:12px 0;">
+                    ${buildCardHtml(pulled)}
+                </div>
+                <h3 style="font-size:1.05rem; font-weight:900;">${pulled.name}</h3>
+                <p style="font-size:0.78rem; color:var(--ink-secondary); margin:4px 0 14px 0;">Added to your Club Deck.</p>
+                <button type="button" class="btn btn-pitch" onclick="hideModal()">Collect</button>
+            `);
+        }
+
+        const WHEEL_SEGMENTS = [
+            { label: "+40 Coins", color: "#334155", reward: "coins", amt: 40, weight: 32 },
+            { label: "60 OVR Card", color: "#7c2d12", reward: "tier", tier: "BRONZE", weight: 28 },
+            { label: "+80 Coins", color: "#0284c7", reward: "coins", amt: 80, weight: 18 },
+            { label: "70s Card", color: "#475569", reward: "tier", tier: "SILVER", weight: 11 },
+            { label: "+15 Gems", color: "#7e22ce", reward: "gems", amt: 15, weight: 6 },
+            { label: "80s Star", color: "#b45309", reward: "tier", tier: "GOLD", weight: 3.5 },
+            { label: "90+ Icon", color: "#ca8a04", reward: "tier", tier: "ICON", weight: 1.3 },
+            { label: "99 GOAT", color: "#be185d", reward: "tier", tier: "GOAT", weight: 0.2 }
+        ];
+        let wheelAngle = 0;
+        let isSpinningWheel = false;
+
+        function drawWheel() {
+            const canvas = document.getElementById("spin-canvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const cx = 150, cy = 150, r = 145;
+            const step = (Math.PI * 2) / WHEEL_SEGMENTS.length;
+
+            ctx.clearRect(0, 0, 300, 300);
+            WHEEL_SEGMENTS.forEach((seg, idx) => {
+                const a0 = idx * step - Math.PI / 2;
+                const a1 = a0 + step;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, a0, a1);
+                ctx.closePath();
+                ctx.fillStyle = seg.color;
+                ctx.fill();
+                ctx.strokeStyle = "#0c1017";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(a0 + step / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 11px sans-serif";
+                ctx.fillText(seg.label, r - 12, 4);
+                ctx.restore();
+            });
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+            ctx.fillStyle = "#141a24";
+            ctx.fill();
+            ctx.strokeStyle = "#eab308";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        function runWheelSpin() {
+            if (isSpinningWheel) return;
+            const spinCost = 120;
+            if (currentUser.coins < spinCost) {
+                toast("Need 120 coins to spin.");
+                return;
+            }
+
+            currentUser.coins -= spinCost;
+            currentUser.wheelSpins++;
+            persistAccount();
+
+            isSpinningWheel = true;
+            document.getElementById("btn-wheel-spin").disabled = true;
+
+            let chosenIdx = 0;
+            if (currentUser.wheelSpins <= 2) {
+                const earlyPool = [0, 1, 2];
+                chosenIdx = earlyPool[Math.floor(Math.random() * earlyPool.length)];
+            } else {
+                const totalW = WHEEL_SEGMENTS.reduce((s, x) => s + x.weight, 0);
+                let roll = Math.random() * totalW;
+                for (let i = 0; i < WHEEL_SEGMENTS.length; i++) {
+                    roll -= WHEEL_SEGMENTS[i].weight;
+                    if (roll <= 0) {
+                        chosenIdx = i;
+                        break;
+                    }
+                }
+            }
+
+            const sliceDeg = 360 / WHEEL_SEGMENTS.length;
+            const targetDeg = 360 - (chosenIdx * sliceDeg + sliceDeg / 2);
+            wheelAngle += 1440 + targetDeg - (wheelAngle % 360);
+            document.getElementById("spin-canvas").style.transform = `rotate(${wheelAngle}deg)`;
+
+            setTimeout(() => {
+                isSpinningWheel = false;
+                document.getElementById("btn-wheel-spin").disabled = false;
+                const seg = WHEEL_SEGMENTS[chosenIdx];
+
+                if (seg.reward === "coins") {
+                    currentUser.coins += seg.amt;
+                    persistAccount();
+                    toast("Wheel: +" + seg.amt + " Coins");
+                } else if (seg.reward === "gems") {
+                    currentUser.gems += seg.amt;
+                    persistAccount();
+                    toast("Wheel: +" + seg.amt + " Diamonds");
+                } else {
+                    const pool = PLAYERS.filter(p => p.tier === seg.tier);
+                    const p = pool[Math.floor(Math.random() * pool.length)];
+                    currentUser.deck.push(p.id);
+                    persistAccount();
+                    openModal(`
+                        <h3 style="font-size:1.05rem; font-weight:900; margin-bottom:10px;">Wheel Card Reward</h3>
+                        <div style="display:flex; justify-content:center; margin-bottom:12px;">${buildCardHtml(p)}</div>
+                        <button type="button" class="btn btn-pitch" onclick="hideModal()">Claim ${p.name}</button>
+                    `);
+                }
+            }, 4300);
+        }
+
+        function renderTransferShop() {
+            const q = (document.getElementById("shop-search-input")?.value || "").trim().toLowerCase();
+            const t = document.getElementById("shop-tier-filter")?.value || "ALL";
+
+            const filtered = PLAYERS.filter(p => {
+                const matchesName = !q || p.name.toLowerCase().includes(q) || p.club.toLowerCase().includes(q);
+                const matchesTier = t === "ALL" || p.tier === t;
+                return matchesName && matchesTier;
+            });
+
+            document.getElementById("transfer-shop-list").innerHTML = filtered.map(p => {
+                const ownedQty = currentUser.deck.filter(id => id === p.id).length;
+                const sellPrice = Math.max(25, Math.round(p.price * 0.45));
+                return `
+                <div style="background:var(--bg-elevated); border:1px solid var(--line-soft); border-radius:14px; padding:10px; width:164px; text-align:center;">
+                    <div style="display:flex; justify-content:center;">${buildCardHtml(p, { compact: true })}</div>
+                    <div style="font-size:0.76rem; font-weight:800; color:var(--accent-gold); margin-top:8px;">
+                        Buy: ${p.price.toLocaleString()} 🪙
+                    </div>
+                    <button type="button" class="btn btn-sky" style="padding:7px; font-size:0.72rem; margin-top:6px;" onclick="buyShopPlayer('${p.id}')">Buy Player</button>
+                    ${ownedQty > 0 ? `<button type="button" class="btn btn-ghost" style="padding:6px; font-size:0.7rem; margin-top:5px;" onclick="sellOneCard('${p.id}')">Sell (${sellPrice.toLocaleString()} 🪙) • x${ownedQty}</button>` : ""}
+                </div>`;
+            }).join("");
+        }
+
+        function buyShopPlayer(playerId) {
+            const p = getPlayer(playerId);
+            if (currentUser.coins < p.price) {
+                toast("Too expensive! Need " + p.price.toLocaleString() + " coins.");
+                return;
+            }
+            currentUser.coins -= p.price;
+            currentUser.deck.push(p.id);
+            persistAccount();
+            toast("Bought " + p.name + " (" + p.ovr + " OVR)!");
+        }
+
+        function sellOneCard(playerId) {
+            const idx = currentUser.deck.indexOf(playerId);
+            if (idx === -1) return;
+            const p = getPlayer(playerId);
+            const refund = Math.max(25, Math.round(p.price * 0.45));
+            currentUser.deck.splice(idx, 1);
+            Object.keys(currentUser.squad).forEach(k => {
+                if (currentUser.squad[k] === playerId) currentUser.squad[k] = null;
+            });
+            currentUser.coins += refund;
+            persistAccount();
+            toast("Sold " + p.name + " for +" + refund.toLocaleString() + " coins.");
+        }
+
+        /* =========================================================================
+           6. FIFA MOBILE STYLE 5-ROUND DRAFT
+           ========================================================================= */
+        let draftSession = {
+            active: false,
+            round: 0,
+            positions: ["LW", "ST", "RW", "CM", "DEF"],
+            picks: [],
+            wins: 0
+        };
+
+        function beginDraftSession() {
+            if (currentUser.coins < 2500) {
+                toast("Draft entry costs 2,500 coins.");
+                return;
+            }
+            currentUser.coins -= 2500;
+            draftSession = {
+                active: true,
+                round: 0,
+                positions: ["LW", "ST", "RW", "CM", "DEF"],
+                picks: [],
+                wins: 0
+            };
+            persistAccount();
+            document.getElementById("draft-match-cta").classList.add("hidden");
+            drawDraftRound();
+        }
+
+        function drawDraftRound() {
+            const choicesEl = document.getElementById("draft-pick-choices");
+            const squadEl = document.getElementById("draft-squad-row");
+
+            squadEl.innerHTML = draftSession.picks.map(p => buildCardHtml(p, { compact: true })).join("");
+            document.getElementById("draft-picked-count").textContent = draftSession.picks.length;
+            document.getElementById("draft-win-streak").textContent = draftSession.wins;
+
+            const avg = draftSession.picks.length
+                ? Math.round(draftSession.picks.reduce((s, p) => s + p.ovr, 0) / draftSession.picks.length)
+                : 0;
+            document.getElementById("draft-team-ovr").textContent = avg;
+
+            if (draftSession.round >= 5) {
+                choicesEl.innerHTML = "";
+                document.getElementById("draft-round-heading").textContent = "Draft Squad Ready";
+                document.getElementById("draft-round-desc").textContent = "Win all 3 knockout rounds to claim bonus coins and an 80+ player.";
+                document.getElementById("draft-match-cta").classList.remove("hidden");
+                return;
+            }
+
+            const posName = draftSession.positions[draftSession.round];
+            document.getElementById("draft-round-heading").textContent = `Draft Round ${draftSession.round + 1}/5 — ${posName}`;
+            document.getElementById("draft-round-desc").textContent = "Tap 1 of the 3 players below to draft them:";
+
+            const available = PLAYERS.filter(p => !draftSession.picks.some(x => x.id === p.id));
+            const opts = [];
+            for (let i = 0; i < 3 && available.length > 0; i++) {
+                const r = Math.random() * 100;
+                let subset = available;
+                if (r < 6) subset = available.filter(x => x.tier === "GOAT" || x.tier === "ICON");
+                else if (r < 26) subset = available.filter(x => x.tier === "TOTY" || x.tier === "GOLD");
+                if (!subset.length) subset = available;
+                const pick = subset[Math.floor(Math.random() * subset.length)];
+                opts.push(pick);
+                available.splice(available.indexOf(pick), 1);
+            }
+
+            choicesEl.innerHTML = opts.map(p => buildCardHtml(p, {
+                compact: true,
+                onClick: `selectDraftCard('${p.id}')`
+            })).join("");
+        }
+
+        function selectDraftCard(playerId) {
+            if (!draftSession.active || draftSession.round >= 5) return;
+            draftSession.picks.push(getPlayer(playerId));
+            draftSession.round++;
+            drawDraftRound();
+        }
+
+        function playDraftRoundMatch() {
+            const myIds = draftSession.picks.map(p => p.id);
+            const oppPool = [...PLAYERS].sort(() => 0.5 - Math.random()).slice(0, 5).map(p => p.id);
+            startTurnMatch("draft", "Draft Rival #" + (draftSession.wins + 1), myIds, oppPool);
+        }
+
+        /* =========================================================================
+           7. MULTIPLAYER: PRESERVED FIREBASE ROOMS, RANDOM QUEUE & CHAT
+           ========================================================================= */
+        let roomRef = null;
+        let isHost = false;
+        let peerName = "Opponent";
+
+        document.getElementById("btn-create").addEventListener("click", () => {
+            if (!db) {
+                toast("Online multiplayer unavailable offline.");
+                return;
+            }
+            const statusEl = document.getElementById("status-text");
+            const code = Math.floor(100000 + Math.random() * 900000).toString();
+            document.getElementById("room-code").value = code;
+
+            isHost = true;
+            roomRef = db.ref("corestrike_rooms/" + code);
+            roomRef.onDisconnect().remove();
+
+            statusEl.textContent = `Room ${code} created. Waiting for opponent...`;
+            document.getElementById("btn-create").disabled = true;
+            document.getElementById("btn-join").disabled = true;
+
+            roomRef.set({
+                status: "waiting",
+                host: { name: currentUser.username, hand: getSquadHandIds(), ovr: getSquadMetrics().ovr }
+            }).then(() => {
+                roomRef.child("guest").on("value", snap => {
+                    if (snap.exists() && !turnMatch.active) {
+                        const g = snap.val();
+                        peerName = g.name;
+                        roomRef.child("status").set("playing");
+                        bindRoomChat();
+                        startTurnMatch("online", g.name, getSquadHandIds(), g.hand, true);
+                    }
+                });
+            });
+        });
+
+        document.getElementById("btn-join").addEventListener("click", () => {
+            if (!db) {
+                toast("Online multiplayer unavailable offline.");
+                return;
+            }
+            const statusEl = document.getElementById("status-text");
+            const code = document.getElementById("room-code").value.trim();
+            if (code.length !== 6) {
+                statusEl.textContent = "Enter a valid 6-digit Room Code.";
+                return;
+            }
+
+            isHost = false;
+            roomRef = db.ref("corestrike_rooms/" + code);
+            statusEl.textContent = "Connecting to room...";
+            document.getElementById("btn-create").disabled = true;
+            document.getElementById("btn-join").disabled = true;
+
+            roomRef.once("value", snap => {
+                if (!snap.exists() || snap.val().status !== "waiting") {
+                    statusEl.textContent = "Room not found or match already started.";
+                    document.getElementById("btn-create").disabled = false;
+                    document.getElementById("btn-join").disabled = false;
+                    return;
+                }
+
+                const h = snap.val().host;
+                peerName = h.name;
+                roomRef.child("guest").onDisconnect().remove();
+                roomRef.child("guest").set({ name: currentUser.username, hand: getSquadHandIds(), ovr: getSquadMetrics().ovr });
+
+                roomRef.child("status").on("value", stSnap => {
+                    if (!stSnap.exists() && turnMatch.active) {
+                        toast("Host closed the room.");
+                        quitBattleArena();
+                    } else if (stSnap.val() === "playing" && !turnMatch.active) {
+                        bindRoomChat();
+                        startTurnMatch("online", h.name, getSquadHandIds(), h.hand, false);
+                    }
+                });
+            });
+        });
+
+        const chatToggle = document.getElementById("chat-toggle");
+        const chatBox = document.getElementById("chat-box");
+        const chatMessages = document.getElementById("chat-messages");
+        const chatInput = document.getElementById("chat-input");
+        const chatBadge = document.getElementById("chat-badge");
+
+        chatToggle.addEventListener("click", () => {
+            chatBox.classList.toggle("hidden");
+            if (!chatBox.classList.contains("hidden")) {
+                chatBadge.classList.add("hidden");
+                chatInput.focus();
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        });
+
+        document.getElementById("chat-form").addEventListener("submit", e => {
+            e.preventDefault();
+            const txt = chatInput.value.trim();
+            if (!txt || !roomRef) return;
+            roomRef.child("chat").push({ sender: currentUser.username, color: "#38bdf8", text: txt });
+            chatInput.value = "";
+        });
+
+        function sendQuickChat(phrase) {
+            if (!roomRef) return;
+            roomRef.child("chat").push({ sender: currentUser.username, color: "#4ade80", text: phrase });
+        }
+
+        function bindRoomChat() {
+            chatToggle.classList.remove("hidden");
+            chatMessages.innerHTML = "";
+            roomRef.child("chat").off();
+            roomRef.child("chat").on("child_added", snap => {
+                const d = snap.val();
+                const row = document.createElement("div");
+                row.style.wordBreak = "break-word";
+                const safe = d.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                row.innerHTML = `<strong style="color:${d.color}">${d.sender}:</strong> ${safe}`;
+                chatMessages.appendChild(row);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                if (chatBox.classList.contains("hidden")) {
+                    chatBadge.classList.remove("hidden");
+                }
+            });
+        }
+
+        let queueActive = false;
+        let queueTicker = null;
+        let queueSecs = 0;
+        let myQueueRef = null;
+
+        function toggleRandomQueue() {
+            if (!db) {
+                toast("Online queue unavailable offline.");
+                return;
+            }
+            if (queueActive) {
+                stopQueue(false);
+                return;
+            }
+
+            queueActive = true;
+            queueSecs = 0;
+            document.getElementById("btn-queue-toggle").textContent = "Leave Queue";
+            document.getElementById("btn-queue-toggle").classList.replace("btn-pitch", "btn-rose");
+            document.getElementById("queue-banner").classList.remove("hidden");
+
+            const qRoot = db.ref("ygcards_matchmaking_queue");
+            qRoot.once("value", snap => {
+                let opponentEntry = null;
+                snap.forEach(child => {
+                    const v = child.val();
+                    if (!opponentEntry && v && v.uid !== currentUser.uid && v.status === "searching") {
+                        opponentEntry = { key: child.key, data: v };
+                    }
+                });
+
+                if (opponentEntry) {
+                    const code = "Q" + Math.floor(10000 + Math.random() * 89999);
+                    roomRef = db.ref("corestrike_rooms/" + code);
+                    isHost = false;
+                    peerName = opponentEntry.data.name;
+                    const myHand = getSquadHandIds();
+
+                    roomRef.set({
+                        status: "playing",
+                        host: { name: opponentEntry.data.name, hand: opponentEntry.data.hand },
+                        guest: { name: currentUser.username, hand: myHand }
+                    }).then(() => {
+                        qRoot.child(opponentEntry.key).update({
+                            status: "matched",
+                            roomCode: code,
+                            opponentName: currentUser.username,
+                            opponentHand: myHand
+                        });
+                        stopQueue(true);
+                        bindRoomChat();
+                        startTurnMatch("online", opponentEntry.data.name, myHand, opponentEntry.data.hand, false);
+                    });
+                } else {
+                    myQueueRef = qRoot.push({
+                        uid: currentUser.uid,
+                        name: currentUser.username,
+                        hand: getSquadHandIds(),
+                        status: "searching",
+                        ts: Date.now()
+                    });
+                    myQueueRef.onDisconnect().remove();
+                    myQueueRef.on("value", qSnap => {
+                        if (!qSnap.exists()) return;
+                        const val = qSnap.val();
+                        if (val.status === "matched" && val.roomCode) {
+                            roomRef = db.ref("corestrike_rooms/" + val.roomCode);
+                            roomRef.onDisconnect().remove();
+                            isHost = true;
+                            peerName = val.opponentName;
+                            myQueueRef.remove();
+                            stopQueue(true);
+                            bindRoomChat();
+                            startTurnMatch("online", val.opponentName, getSquadHandIds(), val.opponentHand, true);
+                        }
+                    });
+                }
+            });
+
+            queueTicker = setInterval(() => {
+                queueSecs++;
+                document.getElementById("queue-status-msg").textContent = `Searching queue... ${queueSecs}s`;
+            }, 1000);
+        }
+
+        function stopQueue(matched) {
+            queueActive = false;
+            clearInterval(queueTicker);
+            if (myQueueRef && !matched) {
+                myQueueRef.off();
+                myQueueRef.remove();
+                myQueueRef = null;
+            }
+            const btn = document.getElementById("btn-queue-toggle");
+            btn.textContent = "Join Random Queue";
+            btn.classList.replace("btn-rose", "btn-pitch");
+            document.getElementById("queue-banner").classList.add("hidden");
+        }
+
+        /* =========================================================================
+           8. TURN-BY-TURN CARD MATCH ENGINE
+           ========================================================================= */
+        let turnMatch = {
+            active: false,
+            mode: "ai",
+            isHost: true,
+            round: 1,
+            myPts: 0,
+            oppPts: 0,
+            oppName: "Opponent",
+            stat: "ovr",
+            myHand: [],
+            oppHand: [],
+            myCard: null,
+            oppCard: null,
+            myTurn: true
+        };
+
+        function getSquadHandIds() {
+            return ["LW", "ST", "RW", "CM", "DEF"].map(k => currentUser.squad[k] || "b_cm_63");
+        }
+
+        function startTurnMatch(mode, oppName, myIds, oppIds, asHost = true) {
+            const localIds = myIds || getSquadHandIds();
+            const oppList = (oppIds && oppIds.length)
+                ? oppIds.map(id => getPlayer(id))
+                : [...PLAYERS].sort(() => 0.5 - Math.random()).slice(0, 5);
+
+            turnMatch = {
+                active: true,
+                mode: mode,
+                isHost: asHost,
+                round: 1,
+                myPts: 0,
+                oppPts: 0,
+                oppName: oppName,
+                stat: "ovr",
+                myHand: localIds.map(id => getPlayer(id)),
+                oppHand: oppList,
+                myCard: null,
+                oppCard: null,
+                myTurn: mode === "online" ? asHost : true
+            };
+
+            document.getElementById("battle-arena-screen").classList.remove("hidden");
+            renderTurnBattle();
+
+            if (mode === "online" && roomRef) {
+                roomRef.child("turns").off();
+                roomRef.child("turns").on("value", snap => {
+                    if (!snap.exists() || !turnMatch.active) return;
+                    const rNode = snap.val()["r" + turnMatch.round];
+                    if (!rNode) return;
+
+                    if (turnMatch.isHost && rNode.guestCard && !turnMatch.oppCard) {
+                        turnMatch.oppCard = getPlayer(rNode.guestCard);
+                        if (rNode.stat) turnMatch.stat = rNode.stat;
+                        renderTurnBattle();
+                        resolveTurnRound();
+                    } else if (!turnMatch.isHost && rNode.hostCard && !turnMatch.oppCard) {
+                        turnMatch.oppCard = getPlayer(rNode.hostCard);
+                        if (rNode.stat) turnMatch.stat = rNode.stat;
+                        renderTurnBattle();
+                        resolveTurnRound();
+                    }
+                });
+            }
+        }
+
+        function chooseBattleStat(statKey) {
+            if (!turnMatch.myTurn || turnMatch.myCard) return;
+            turnMatch.stat = statKey;
+            document.querySelectorAll(".stat-pill-btn").forEach(b => {
+                b.classList.toggle("active", b.dataset.s === statKey);
+            });
+        }
+
+        function playHandCard(idx) {
+            if (!turnMatch.active || !turnMatch.myTurn || turnMatch.myCard) return;
+            const picked = turnMatch.myHand.splice(idx, 1)[0];
+            turnMatch.myCard = picked;
+            turnMatch.myTurn = false;
+            renderTurnBattle();
+
+            if (turnMatch.mode === "online" && roomRef) {
+                const field = turnMatch.isHost ? "hostCard" : "guestCard";
+                const payload = { [field]: picked.id };
+                const isRoundStarter = (turnMatch.round % 2 === 1) ? turnMatch.isHost : !turnMatch.isHost;
+                if (isRoundStarter) payload.stat = turnMatch.stat;
+                roomRef.child("turns/r" + turnMatch.round).update(payload);
+                resolveTurnRound();
+            } else {
+                setTimeout(() => {
+                    const aiIdx = Math.floor(Math.random() * turnMatch.oppHand.length);
+                    turnMatch.oppCard = turnMatch.oppHand.splice(aiIdx, 1)[0];
+                    renderTurnBattle();
+                    resolveTurnRound();
+                }, 600);
+            }
+        }
+
+        function resolveTurnRound() {
+            if (turnMatch.mode === "online" && turnMatch.oppCard && !turnMatch.myCard) {
+                turnMatch.myTurn = true;
+                renderTurnBattle();
+                return;
+            }
+            if (!turnMatch.myCard || !turnMatch.oppCard) return;
+
+            const s = turnMatch.stat;
+            const v1 = turnMatch.myCard[s];
+            const v2 = turnMatch.oppCard[s];
+            const logEl = document.getElementById("b-log-text");
+
+            if (v1 > v2) {
+                turnMatch.myPts++;
+                logEl.textContent = `${turnMatch.myCard.name} (${v1} ${s.toUpperCase()}) wins round vs ${turnMatch.oppCard.name} (${v2})!`;
+            } else if (v2 > v1) {
+                turnMatch.oppPts++;
+                logEl.textContent = `${turnMatch.oppCard.name} (${v2} ${s.toUpperCase()}) takes round over ${turnMatch.myCard.name} (${v1}).`;
+            } else {
+                logEl.textContent = `Tied round (${v1} ${s.toUpperCase()})!`;
+            }
+
+            document.getElementById("b-my-score").textContent = turnMatch.myPts;
+            document.getElementById("b-opp-score").textContent = turnMatch.oppPts;
+
+            setTimeout(() => {
+                if (turnMatch.round >= 5) {
+                    concludeTurnMatch();
+                } else {
+                    turnMatch.round++;
+                    turnMatch.myCard = null;
+                    turnMatch.oppCard = null;
+                    if (turnMatch.mode === "online") {
+                        turnMatch.myTurn = (turnMatch.round % 2 === 1) ? turnMatch.isHost : !turnMatch.isHost;
+                    } else {
+                        turnMatch.myTurn = true;
+                        if (turnMatch.round % 2 === 0) {
+                            const list = ["ovr", "pac", "sho", "pas", "dri", "def"];
+                            turnMatch.stat = list[Math.floor(Math.random() * list.length)];
+                        }
+                    }
+                    renderTurnBattle();
+                }
+            }, 1600);
+        }
+
+        function renderTurnBattle() {
+            document.getElementById("b-my-name").textContent = currentUser.username;
+            document.getElementById("b-opp-name").textContent = turnMatch.oppName;
+            document.getElementById("b-my-ovr").textContent = getSquadMetrics().ovr;
+            document.getElementById("b-opp-ovr").textContent = Math.round(turnMatch.oppHand.reduce((s, p) => s + p.ovr, 0) / Math.max(1, turnMatch.oppHand.length));
+            document.getElementById("b-my-score").textContent = turnMatch.myPts;
+            document.getElementById("b-opp-score").textContent = turnMatch.oppPts;
+            document.getElementById("b-round-num").textContent = turnMatch.round;
+
+            const badge = document.getElementById("b-turn-label");
+            if (turnMatch.myTurn) {
+                badge.textContent = "YOUR TURN";
+                badge.style.background = "#16a34a";
+                badge.style.color = "#ffffff";
+            } else {
+                badge.textContent = "OPPONENT TURN";
+                badge.style.background = "#e11d48";
+                badge.style.color = "#ffffff";
+            }
+
+            document.querySelectorAll(".stat-pill-btn").forEach(b => {
+                b.classList.toggle("active", b.dataset.s === turnMatch.stat);
+            });
+
+            document.getElementById("b-my-slot").innerHTML = turnMatch.myCard
+                ? buildCardHtml(turnMatch.myCard, { compact: true })
+                : "Your Played Card";
+
+            document.getElementById("b-opp-slot").innerHTML = turnMatch.oppCard
+                ? buildCardHtml(turnMatch.oppCard, { compact: true })
+                : "Opponent Card";
+
+            document.getElementById("b-hand-strip").innerHTML = turnMatch.myHand.map((p, i) =>
+                buildCardHtml(p, { compact: true, onClick: `playHandCard(${i})` })
+            ).join("");
+        }
+
+        function concludeTurnMatch() {
+            const won = turnMatch.myPts > turnMatch.oppPts;
+            const tied = turnMatch.myPts === turnMatch.oppPts;
+            const mode = turnMatch.mode;
+
+            currentUser.played++;
+            let coinPrize = 120;
+            let rpGain = 5;
+
+            if (won) {
+                currentUser.wins++;
+                coinPrize = mode === "online" ? 650 : 320;
+                rpGain = mode === "online" ? 25 : 12;
+                currentUser.coins += coinPrize;
+                currentUser.rp += rpGain;
+
+                if (mode === "draft") {
+                    draftSession.wins++;
+                    if (draftSession.wins >= 3) {
+                        const bonusPool = PLAYERS.filter(p => p.ovr >= 80 && p.ovr <= 89);
+                        const prizeCard = bonusPool[Math.floor(Math.random() * bonusPool.length)];
+                        currentUser.deck.push(prizeCard.id);
+                        draftSession.active = false;
+                        document.getElementById("draft-match-cta").classList.add("hidden");
+                        toast("Draft Champion! Won " + prizeCard.name + "!");
+                    } else {
+                        drawDraftRound();
+                    }
+                }
+            } else if (tied) {
+                coinPrize = 180;
+                rpGain = 8;
+                currentUser.coins += coinPrize;
+                currentUser.rp += rpGain;
+            } else if (mode === "draft") {
+                draftSession.active = false;
+                document.getElementById("draft-match-cta").classList.add("hidden");
+            }
+
+            persistAccount();
+            const s1 = turnMatch.myPts;
+            const s2 = turnMatch.oppPts;
+            quitBattleArena();
+
+            openModal(`
+                <div style="font-size:0.74rem; font-weight:800; color:var(--accent-gold);">FULL TIME</div>
+                <h2 style="font-size:1.65rem; font-weight:900; margin:4px 0;">${won ? "VICTORY" : (tied ? "DRAW" : "DEFEAT")}</h2>
+                <div style="font-size:1.35rem; font-weight:900; color:var(--accent-sky); margin-bottom:10px;">${s1} – ${s2}</div>
+                <p style="font-size:0.82rem; color:var(--ink-secondary); margin-bottom:16px;">+${coinPrize} Coins • +${rpGain} Rank Points</p>
+                <button type="button" class="btn btn-pitch" onclick="hideModal()">Done</button>
+            `);
+        }
+
+        function quitBattleArena() {
+            turnMatch.active = false;
+            document.getElementById("battle-arena-screen").classList.add("hidden");
+            chatToggle.classList.add("hidden");
+            chatBox.classList.add("hidden");
+            document.getElementById("btn-create").disabled = false;
+            document.getElementById("btn-join").disabled = false;
+            document.getElementById("status-text").textContent = "Ready to deploy";
+            if (roomRef) {
+                if (isHost) roomRef.remove();
+                roomRef = null;
+            }
+        }
+
+        /* =========================================================================
+           9. EVENTS, MISSIONS & UID GIFTING
+           ========================================================================= */
+        const QUESTS = [
+            { id: "q1", title: "First Match", desc: "Play 1 match", key: "played", goal: 1, coins: 350, gems: 10 },
+            { id: "q2", title: "Winner's Circle", desc: "Win 3 matches", key: "wins", goal: 3, coins: 800, gems: 25 },
+            { id: "q3", title: "Pack Ripper", desc: "Open 10 packs", key: "packsBought", goal: 10, coins: 900, gems: 30 },
+            { id: "q4", title: "Spin Enthusiast", desc: "Spin the wheel 5 times", key: "wheelSpins", goal: 5, coins: 600, gems: 20 }
+        ];
+
+        function renderQuests() {
+            const box = document.getElementById("events-missions-list");
+            if (!box) return;
+            box.innerHTML = QUESTS.map(q => {
+                const cur = Math.min(q.goal, currentUser[q.key] || 0);
+                const done = currentUser.claimedQuests.includes(q.id);
+                const canClaim = cur >= q.goal && !done;
+
+                let btn = `<button type="button" class="btn btn-ghost" style="width:auto; padding:7px 12px; font-size:0.74rem;" disabled>${cur}/${q.goal}</button>`;
+                if (done) btn = `<button type="button" class="btn btn-ghost" style="width:auto; padding:7px 12px; font-size:0.74rem; color:#4ade80;" disabled>Claimed</button>`;
+                else if (canClaim) btn = `<button type="button" class="btn btn-pitch" style="width:auto; padding:7px 12px; font-size:0.74rem;" onclick="claimQuest('${q.id}')">Claim</button>`;
+
+                return `
+                <div class="surface-card" style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+                    <div>
+                        <div style="font-size:0.92rem; font-weight:800;">${q.title} <span style="color:var(--accent-gold); font-size:0.76rem;">(+${q.coins} 🪙 / +${q.gems} 💎)</span></div>
+                        <div style="font-size:0.76rem; color:var(--ink-secondary);">${q.desc} (${cur}/${q.goal})</div>
+                    </div>
+                    ${btn}
+                </div>`;
+            }).join("");
+        }
+
+        function claimQuest(id) {
+            const q = QUESTS.find(x => x.id === id);
+            if (!q || currentUser.claimedQuests.includes(id)) return;
+            currentUser.claimedQuests.push(id);
+            currentUser.coins += q.coins;
+            currentUser.gems += q.gems;
+            persistAccount();
+            toast("Claimed +" + q.coins + " Coins & +" + q.gems + " Gems!");
+        }
+
+        function claimDailyReward() {
+            const today = new Date().toDateString();
+            if (currentUser.dailyDate === today) {
+                toast("Daily bonus already claimed today.");
+                return;
+            }
+            currentUser.dailyDate = today;
+            currentUser.coins += 250;
+            currentUser.gems += 15;
+            persistAccount();
+            toast("Daily bonus claimed: +250 Coins & +15 Gems!");
+        }
+
+        function copyUidCode() {
+            if (navigator.clipboard) navigator.clipboard.writeText(currentUser.uid);
+            toast("Copied UID: " + currentUser.uid);
+        }
+
+        function sendGiftByUid() {
+            if (!db) {
+                toast("UID gifting requires online connection.");
+                return;
+            }
+            const target = document.getElementById("gift-uid-input").value.trim().toUpperCase();
+            const choice = document.getElementById("gift-item-select").value;
+            if (!target || target === currentUser.uid) {
+                toast("Enter a valid friend UID.");
+                return;
+            }
+
+            const pkg = { sender: currentUser.username, senderUid: currentUser.uid, time: Date.now() };
+            if (choice === "coins_500") {
+                if (currentUser.coins < 500) return toast("Need 500 coins.");
+                currentUser.coins -= 500;
+                pkg.type = "coins";
+                pkg.amount = 500;
+            } else if (choice === "gems_25") {
+                if (currentUser.gems < 25) return toast("Need 25 gems.");
+                currentUser.gems -= 25;
+                pkg.type = "gems";
+                pkg.amount = 25;
+            } else {
+                const topCard = currentUser.deck.map(id => getPlayer(id)).sort((a, b) => b.ovr - a.ovr)[0];
+                if (!topCard) return toast("No cards available.");
+                pkg.type = "card";
+                pkg.cardId = topCard.id;
+            }
+
+            db.ref("ygcards_gifts/" + target).push(pkg).then(() => {
+                persistAccount();
+                toast("Sent gift to " + target + "!");
+            });
+        }
+
+        function redeemUidGifts(silent = false) {
+            if (!db) return;
+            const ref = db.ref("ygcards_gifts/" + currentUser.uid);
+            ref.once("value", snap => {
+                if (!snap.exists()) {
+                    if (!silent) toast("No gifts waiting in your inbox.");
+                    return;
+                }
+                let n = 0;
+                snap.forEach(item => {
+                    const g = item.val();
+                    n++;
+                    if (g.type === "coins") currentUser.coins += g.amount;
+                    if (g.type === "gems") currentUser.gems += g.amount;
+                    if (g.type === "card" && g.cardId) currentUser.deck.push(g.cardId);
+                });
+                ref.remove();
+                persistAccount();
+                toast("Received " + n + " gift(s)!");
+            });
+        }
+
+        /* =========================================================================
+           10. VIEW SWITCHING & UI REFRESH
+           ========================================================================= */
+        function switchView(viewName) {
+            document.querySelectorAll(".page-view").forEach(v => v.classList.add("hidden"));
+            const el = document.getElementById("view-" + viewName);
+            if (el) el.classList.remove("hidden");
+
+            document.querySelectorAll(".nav-tab").forEach(tab => {
+                tab.classList.toggle("active", tab.dataset.view === viewName);
+            });
+
+            refreshInterface();
+        }
+
+        function getRankTier() {
+            let cur = RANK_TIERS[0];
+            for (const tier of RANK_TIERS) {
+                if (currentUser.rp >= tier.min) cur = tier;
+            }
+            return cur;
+        }
+
+        function showRanksTableModal() {
+            const rows = RANK_TIERS.map(r => `
+                <div style="display:flex; justify-content:space-between; padding:7px 10px; background:var(--bg-elevated); border-radius:8px; margin-bottom:6px; font-size:0.82rem;">
+                    <strong>${r.name}</strong>
+                    <span style="color:var(--accent-gold);">${r.min}+ RP</span>
+                </div>
+            `).join("");
+            openModal(`
+                <h3 style="font-size:1.05rem; font-weight:900; margin-bottom:10px;">Division Ranks</h3>
+                <div style="text-align:left; margin-bottom:12px;">${rows}</div>
+                <button type="button" class="btn btn-ghost" onclick="hideModal()">Close</button>
+            `);
+        }
+
+        function renderDeckAndSquad() {
+            const metrics = getSquadMetrics();
+            document.getElementById("squad-ovr-num").textContent = metrics.ovr;
+            document.getElementById("squad-avg-num").textContent = metrics.avg;
+            document.getElementById("squad-chem-num").textContent = "+" + metrics.chem;
+
+            const homeStrip = document.getElementById("home-squad-strip");
+            const previewList = [];
+
+            ["LW", "ST", "RW", "CM", "DEF"].forEach(slotKey => {
+                const dropEl = document.getElementById("drop-" + slotKey);
+                const pid = currentUser.squad[slotKey];
+                if (pid) {
+                    const p = getPlayer(pid);
+                    if (dropEl) dropEl.innerHTML = buildCardHtml(p, { compact: true, draggable: true });
+                    previewList.push(buildCardHtml(p, { compact: true }));
+                } else if (dropEl) {
+                    dropEl.innerHTML = `<span style="font-size:0.74rem; font-weight:800; color:rgba(255,255,255,0.75);">${slotKey}</span>`;
+                }
+            });
+
+            if (homeStrip) homeStrip.innerHTML = previewList.join("");
+
+            const filterVal = document.getElementById("deck-tier-filter")?.value || "ALL";
+            const counts = {};
+            currentUser.deck.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+
+            let uniqueCards = Object.keys(counts).map(id => getPlayer(id));
+            if (filterVal !== "ALL") uniqueCards = uniqueCards.filter(p => p.tier === filterVal);
+            uniqueCards.sort((a, b) => b.ovr - a.ovr);
+
+            document.getElementById("deck-total-count").textContent = currentUser.deck.length;
+            document.getElementById("deck-cards-grid").innerHTML = uniqueCards.map(p => {
+                const qty = counts[p.id];
+                return `
+                <div style="position:relative;">
+                    ${buildCardHtml(p, { compact: true, draggable: true })}
+                    ${qty > 1 ? `<div style="position:absolute; top:-5px; right:-5px; background:#0284c7; color:#fff; font-size:0.66rem; font-weight:900; padding:2px 6px; border-radius:999px;">x${qty}</div>` : ""}
+                </div>`;
+            }).join("");
+        }
+
+        function refreshInterface() {
+            const metrics = getSquadMetrics();
+            const rank = getRankTier();
+            const winRate = currentUser.played > 0 ? Math.round((currentUser.wins / currentUser.played) * 100) : 0;
+
+            document.getElementById("hud-name").textContent = currentUser.username;
+            document.getElementById("hud-avatar").textContent = currentUser.username.slice(0, 2).toUpperCase();
+            document.getElementById("hud-ovr").textContent = metrics.ovr;
+            document.getElementById("hud-coins").textContent = currentUser.coins.toLocaleString();
+            document.getElementById("hud-gems").textContent = currentUser.gems.toLocaleString();
+
+            document.getElementById("home-rank-label").textContent = rank.name;
+            document.getElementById("home-rp-val").textContent = currentUser.rp;
+            document.getElementById("home-winrate").textContent = winRate + "%";
+            document.getElementById("mp-rank-heading").textContent = `${rank.name} • ${currentUser.rp} RP`;
+
+            document.getElementById("prof-name").textContent = currentUser.username;
+            document.getElementById("prof-avatar").textContent = currentUser.username.slice(0, 2).toUpperCase();
+            document.getElementById("prof-uid").textContent = currentUser.uid;
+            document.getElementById("prof-provider").textContent = "Method: " + currentUser.provider;
+            document.getElementById("prof-wins").textContent = currentUser.wins;
+            document.getElementById("prof-ovr").textContent = metrics.ovr;
+            document.getElementById("prof-cards").textContent = currentUser.deck.length;
+
+            const nameSetInput = document.getElementById("set-name-input");
+            if (nameSetInput) nameSetInput.value = currentUser.username;
+
+            renderDeckAndSquad();
+            renderQuests();
+            renderTransferShop();
+        }
+
+        function openModal(html) {
+            document.getElementById("modal-box-inner").innerHTML = html;
+            document.getElementById("modal-overlay").classList.remove("hidden");
+        }
+
+        function hideModal() {
+            document.getElementById("modal-overlay").classList.add("hidden");
+        }
+
+        function toast(msg) {
+            const c = document.getElementById("toast-container");
+            const el = document.createElement("div");
+            el.className = "toast-item";
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const lastUser = safeGetItem("ygcards_last_logged_user");
+            if (lastUser) {
+                const raw = safeGetItem(getAccountKey(lastUser));
+                if (raw) {
+                    try {
+                        currentUser = JSON.parse(raw);
+                        enterMainApp(false);
+                    } catch (e) {}
+                }
+            }
+        });
+    </script>
+</body>
+</html>
